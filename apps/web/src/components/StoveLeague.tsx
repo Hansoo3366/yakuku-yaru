@@ -206,21 +206,18 @@ function FreeAgentStatus({ freeAgent }: { freeAgent: FreeAgent }) {
 }
 
 /**
- * 팀 카드의 FA 한 줄. 원소속 팀 카드에서는 잔류·이적 결과를, 계약 팀 카드에서는 영입으로 보인다.
+ * 팀 카드의 FA 한 줄. 원소속 팀 카드에만 잔류·이적 결과를 보인다. (계약 팀 카드에 다시 넣으면 이적과 겹친다)
  * 이적했다면 그 대가로 받은 보상선수를 아래에 붙인다.
  */
 function FreeAgentRow({
   compensation,
   freeAgent,
-  incoming = false,
   onOpen,
 }: {
   compensation?: FaCompensation;
   freeAgent: FreeAgent;
-  incoming?: boolean;
   onOpen: (freeAgent: FreeAgent) => void;
 }) {
-  const deal = formatFreeAgentDeal(freeAgent);
   const meta = joinMeta(
     formatFreeAgentBreakdown(freeAgent),
     freeAgent.signedOn ? formatShortDate(freeAgent.signedOn) : null,
@@ -242,15 +239,7 @@ function FreeAgentRow({
           <strong>{freeAgent.playerName}</strong>
           <small>{freeAgent.position}</small>
         </span>
-        {incoming ? (
-          <span className="fa-status" data-state="incoming">
-            <i aria-hidden="true" />
-            {freeAgent.previousTeam.shortName}에서 영입
-            {deal ? <b>{deal}</b> : null}
-          </span>
-        ) : (
-          <FreeAgentStatus freeAgent={freeAgent} />
-        )}
+        <FreeAgentStatus freeAgent={freeAgent} />
         {meta ? <small className="fa-player__meta">{meta}</small> : null}
       </button>
       {compensation ? (
@@ -425,7 +414,7 @@ export function FreeAgentBoard({
     [items],
   );
 
-  // 팀 카드: 원소속 FA(+보상선수), 다른 팀에서 영입한 FA, 짝을 못 찾은 보상선수
+  // 팀 카드: 원소속 FA(+보상선수), 짝을 못 찾은 보상선수
   const faCards = useMemo(() => {
     const matchesPosition = (position: string) =>
       !positionFilter.length || positionFilter.includes(position);
@@ -436,7 +425,6 @@ export function FreeAgentBoard({
 
     for (const item of items) {
       teams.set(item.previousTeam.id, item.previousTeam);
-      if (item.newTeam) teams.set(item.newTeam.id, item.newTeam);
     }
 
     for (const compensation of compensations) {
@@ -455,14 +443,6 @@ export function FreeAgentBoard({
               matchesPosition(item.position),
           )
           .sort(compareFreeAgents),
-        incoming: items
-          .filter(
-            (item) =>
-              item.newTeam?.id === team.id &&
-              item.previousTeam.id !== team.id &&
-              matchesPosition(item.position),
-          )
-          .sort(compareFreeAgents),
         extraCompensations: compensations.filter(
           (compensation) =>
             compensation.toTeam.id === team.id &&
@@ -471,10 +451,7 @@ export function FreeAgentBoard({
         ),
       }))
       .filter(
-        (card) =>
-          card.own.length ||
-          card.incoming.length ||
-          card.extraCompensations.length,
+        (card) => card.own.length || card.extraCompensations.length,
       );
   }, [items, compensations, teamFilter, positionFilter, compareTeams]);
 
@@ -662,12 +639,11 @@ export function FreeAgentBoard({
 
       {activeTab === 'fa' && faCards.length ? (
         <div className="fa-teams">
-          {faCards.map(({ team, own, incoming, extraCompensations }) => {
+          {faCards.map(({ team, own, extraCompensations }) => {
             const signedCount = own.filter((item) => item.newTeam).length;
             const summary = joinMeta(
               own.length ? `FA ${own.length}명` : null,
               signedCount ? `계약 ${signedCount}` : null,
-              incoming.length ? `영입 ${incoming.length}` : null,
             );
 
             return (
@@ -683,14 +659,6 @@ export function FreeAgentBoard({
                       compensation={findCompensation(freeAgent, compensations)}
                       freeAgent={freeAgent}
                       key={freeAgent.id}
-                      onOpen={setOpened}
-                    />
-                  ))}
-                  {incoming.map((freeAgent) => (
-                    <FreeAgentRow
-                      freeAgent={freeAgent}
-                      incoming
-                      key={`in-${freeAgent.id}`}
                       onOpen={setOpened}
                     />
                   ))}

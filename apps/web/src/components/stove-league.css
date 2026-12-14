@@ -483,7 +483,7 @@ button.fa-player:hover .fa-player__who strong {
   font-weight: 800;
 }
 
-/* 다른 팀에서 데려온 FA·보상선수 */
+/* 다른 팀에서 받은 보상선수 */
 .fa-status[data-state='incoming'] {
   color: var(--color-ink);
   font-weight: 600;
@@ -515,16 +515,16 @@ button.fa-player:hover .fa-player__who strong {
   background: var(--color-ticket-gold);
 }
 
-/* 조건 내역 · 계약일: 상태 아래 오른쪽. 사진·이름은 두 줄에 걸쳐 줄 높이가 늘지 않는다. */
+/* 조건 내역 · 계약일: 이름·상태 아래 한 줄. 길어지면 줄바꿈되고 옆 칸을 밀지 않는다. */
 .fa-player__meta {
   color: var(--color-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  grid-column: 3;
-  text-align: right;
+  grid-column: 2 / -1;
+  min-width: 0;
 }
 
-.fa-player:has(.fa-player__meta) :is(.fa-photo, .fa-player__who) {
+.fa-player:has(.fa-player__meta) .fa-photo {
   grid-row: span 2;
 }
 
