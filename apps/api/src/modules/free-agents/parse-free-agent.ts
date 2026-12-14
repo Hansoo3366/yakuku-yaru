@@ -10,6 +10,8 @@ export type KboTradeRow = {
   teamShortName: string;
   playerName: string;
   position: string;
+  /** 비고. FA 보상선수는 "SSG→삼성"처럼 이동 방향이 적힌다. */
+  note: string;
 };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -20,7 +22,7 @@ export function parseKboTradeRows(table: KboTradeTable): KboTradeRow[] {
 
   for (const item of table.rows ?? []) {
     const cells = (item.row ?? []).map((cell) => (cell.Text ?? '').trim());
-    const [date, section, teamShortName, player] = cells;
+    const [date, section, teamShortName, player, note] = cells;
     const match = player?.match(PLAYER_RE);
 
     if (!date || !DATE_RE.test(date) || !teamShortName || !match) {
@@ -33,6 +35,7 @@ export function parseKboTradeRows(table: KboTradeTable): KboTradeRow[] {
       teamShortName,
       playerName: match[1].trim(),
       position: match[2].trim(),
+      note: note ?? '',
     });
   }
 
@@ -136,4 +139,49 @@ export function pickFreeAgentPlayer(
 
   if (sameTeam[0]) return sameTeam[0].id;
   return samePosition.length === 1 ? samePosition[0].id : null;
+}
+
+/** FA 보상선수 비고 "SSG→삼성": 보상선수가 SSG 에서 삼성으로 갔다(삼성 FA 를 SSG 가 데려갔다). */
+export function parseCompensationMove(note: string) {
+  const match = note.match(/^\s*(.+?)\s*(?:→|->)\s*(.+?)\s*$/);
+
+  return match ? { fromShortName: match[1], toShortName: match[2] } : null;
+}
+
+/**
+ * KBO 선수 명단의 출신교로 외국인(아시아쿼터 포함)을 가린다.
+ * 외국인은 "미국 Klein Collins(고)", "일본 도카이대"처럼 나라 이름으로 시작한다.
+ */
+const FOREIGN_COUNTRIES = [
+  '미국', '일본', '대만', '호주', '캐나다', '도미니카', '베네수엘라', '쿠바',
+  '멕시코', '파나마', '콜롬비아', '푸에르토리코', '니카라과', '네덜란드',
+  '퀴라소', '아루바', '브라질', '이탈리아', '독일', '영국', '중국', '홍콩',
+  '필리핀', '뉴질랜드', '남아프리카공화국', '인도네시아', '몽골', '싱가포르',
+];
+
+export function isForeignSchool(school: string | null) {
+  if (!school) return false;
+
+  const text = school.trim();
+  const country = text.split(/\s/, 1)[0];
+
+  return FOREIGN_COUNTRIES.includes(country) || /^[가-힣]+ [A-Za-z]/.test(text);
+}
+
+/** 선수 명단의 세부 포지션(1루수, 좌익수)을 FA 명단처럼 투수·포수·내야수·외야수로 묶는다. */
+export function toPositionLabel(position: string | null) {
+  switch (position ? POSITION_GROUPS[position] : undefined) {
+    case 'pitcher':
+      return '투수';
+    case 'catcher':
+      return '포수';
+    case 'infield':
+      return '내야수';
+    case 'outfield':
+      return '외야수';
+    case 'designated':
+      return '지명타자';
+    default:
+      return position || '선수';
+  }
 }

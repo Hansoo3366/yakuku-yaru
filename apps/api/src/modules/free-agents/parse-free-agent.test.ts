@@ -3,8 +3,11 @@ import {
   getKoreaDateKey,
   getStoveLeagueYear,
   isContractInStoveLeague,
+  isForeignSchool,
+  parseCompensationMove,
   parseKboTradeRows,
   pickFreeAgentPlayer,
+  toPositionLabel,
 } from './parse-free-agent.js';
 
 const cell = (Text: string) => ({ Text });
@@ -27,6 +30,7 @@ assert.deepEqual(rows, [
     teamShortName: '삼성',
     playerName: '최형우',
     position: '외야수',
+    note: '',
   },
   {
     date: '2025-11-08',
@@ -34,6 +38,7 @@ assert.deepEqual(rows, [
     teamShortName: 'KIA',
     playerName: '최원준',
     position: '투수',
+    note: '',
   },
 ]);
 
@@ -79,3 +84,21 @@ assert.equal(
 );
 
 console.log('parse-free-agent.test.ts: ok');
+
+// 보상선수 비고: 보상선수가 어느 팀에서 어느 팀으로 갔는지
+assert.deepEqual(parseCompensationMove('SSG→삼성'), {
+  fromShortName: 'SSG',
+  toShortName: '삼성',
+});
+assert.equal(parseCompensationMove(''), null);
+
+// 외국인: 나라 이름으로 시작하는 출신교. 일본 선수는 학교 이름도 한글이다.
+assert.equal(isForeignSchool('미국 Klein Collins(고)'), true);
+assert.equal(isForeignSchool('일본 도카이대'), true);
+assert.equal(isForeignSchool('대만 Ku-Pao(고)'), true);
+assert.equal(isForeignSchool('송정동초-무등중-진흥고-두산'), false);
+assert.equal(isForeignSchool(null), false);
+
+assert.equal(toPositionLabel('1루수'), '내야수');
+assert.equal(toPositionLabel('좌익수'), '외야수');
+assert.equal(toPositionLabel('투수'), '투수');

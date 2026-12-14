@@ -1115,6 +1115,61 @@ async function addFreeAgentOptionYears() {
   }
 }
 
+/**
+ * 스토브리그 외국인 선수 재계약 현황. 지난 시즌 뛴 외국인(아시아쿼터 포함)을 KBO 출전 기록으로 채우고,
+ * 재계약·결별은 KBO 자유계약선수 공시와 관리자 입력으로, 새 외국인은 관리자가 넣는다.
+ */
+async function addForeignPlayersAndFaCompensations() {
+  await db.execute(
+    `CREATE TABLE IF NOT EXISTS foreign_players (
+       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+       season_year SMALLINT UNSIGNED NOT NULL,
+       team_id BIGINT UNSIGNED NOT NULL,
+       player_id BIGINT UNSIGNED NULL,
+       player_name VARCHAR(50) NOT NULL,
+       position VARCHAR(20) NOT NULL,
+       status VARCHAR(16) NOT NULL DEFAULT 'pending',
+       status_on DATE NULL,
+       from_club VARCHAR(100) NULL,
+       note VARCHAR(200) NULL,
+       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+       updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+       PRIMARY KEY (id),
+       UNIQUE KEY uq_foreign_players_player (season_year, team_id, player_name),
+       CONSTRAINT fk_foreign_players_team
+         FOREIGN KEY (team_id) REFERENCES teams(id),
+       CONSTRAINT fk_foreign_players_player
+         FOREIGN KEY (player_id) REFERENCES players(id)
+         ON DELETE SET NULL
+     )`,
+  );
+
+  // FA 를 내준 팀이 받아 오는 보상선수. KBO 선수 이동현황 'FA 보상선수' 그대로다.
+  await db.execute(
+    `CREATE TABLE IF NOT EXISTS fa_compensations (
+       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+       fa_year SMALLINT UNSIGNED NOT NULL,
+       player_name VARCHAR(50) NOT NULL,
+       position VARCHAR(20) NOT NULL,
+       from_team_id BIGINT UNSIGNED NOT NULL,
+       to_team_id BIGINT UNSIGNED NOT NULL,
+       player_id BIGINT UNSIGNED NULL,
+       moved_on DATE NOT NULL,
+       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+       updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+       PRIMARY KEY (id),
+       UNIQUE KEY uq_fa_compensations_player (fa_year, player_name, from_team_id, to_team_id),
+       CONSTRAINT fk_fa_compensations_from_team
+         FOREIGN KEY (from_team_id) REFERENCES teams(id),
+       CONSTRAINT fk_fa_compensations_to_team
+         FOREIGN KEY (to_team_id) REFERENCES teams(id),
+       CONSTRAINT fk_fa_compensations_player
+         FOREIGN KEY (player_id) REFERENCES players(id)
+         ON DELETE SET NULL
+     )`,
+  );
+}
+
 type Migration = {
   /** 한 번 적용되면 schema_migrations 에 기록된다. 이미 배포된 id 는 바꾸지 않는다. */
   id: string;
@@ -1140,6 +1195,10 @@ const MIGRATIONS: readonly Migration[] = [
   { id: '0006_free_agents', up: addFreeAgents },
   { id: '0007_kbo_player_records', up: addKboPlayerRecords },
   { id: '0008_free_agent_option_years', up: addFreeAgentOptionYears },
+  {
+    id: '0009_foreign_players_and_fa_compensations',
+    up: addForeignPlayersAndFaCompensations,
+  },
 ];
 
 const MIGRATION_LOCK_NAME = 'yakuku_yaru_migrations';

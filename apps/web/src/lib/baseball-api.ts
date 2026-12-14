@@ -230,10 +230,45 @@ export type FreeAgent = {
   note: string | null;
 };
 
+/** FA 를 내준 팀(toTeam)이 데려간 팀(fromTeam)에서 받아 온 보상선수 */
+export type FaCompensation = {
+  id: number;
+  faYear: number;
+  playerName: string;
+  position: string;
+  profileImageUrl: string | null;
+  fromTeam: FreeAgentTeam;
+  toTeam: FreeAgentTeam;
+  movedOn: string;
+};
+
+/** pending 미정 / re_signed 재계약 / released 결별 / new 새로 데려온 외국인 */
+export type ForeignPlayerStatus = 'pending' | 're_signed' | 'released' | 'new';
+
+/** 스토브리그 외국인(아시아쿼터 포함) 재계약 현황 */
+export type ForeignPlayer = {
+  id: number;
+  seasonYear: number;
+  playerName: string;
+  position: string;
+  profileImageUrl: string | null;
+  team: FreeAgentTeam;
+  status: ForeignPlayerStatus;
+  /** 재계약·결별·영입 발표일 */
+  statusOn: string | null;
+  /** 새 외국인의 직전 소속 */
+  fromClub: string | null;
+  /** 계약 조건 메모 (예: "총액 120만 달러") */
+  note: string | null;
+};
+
 export type FreeAgentsResponse = {
   /** 가장 최근 스토브리그 연도. 명단을 아직 받지 않았으면 null */
   faYear: number | null;
   items: FreeAgent[];
+  /** 배포 전 캐시된 응답에는 없을 수 있다 */
+  compensations?: FaCompensation[];
+  foreignPlayers?: ForeignPlayer[];
 };
 
 /** KBO 선수 기록 페이지의 표를 그대로 옮긴 것. 열은 약어(key)와 한글(label) */

@@ -330,19 +330,7 @@
   width: 26px;
 }
 
-/* 계약 소식 */
-.fa-signed-list {
-  background: var(--color-paper);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 /* 선수 줄 전체가 버튼. 누르면 기록 팝업 */
-.fa-signed,
 .fa-player {
   background: transparent;
   border: 0;
@@ -353,45 +341,26 @@
   width: 100%;
 }
 
-.fa-signed:hover,
-.fa-player:hover {
+button.fa-player:hover {
   background: var(--color-surface-soft);
 }
 
-.fa-signed:focus-visible,
 .fa-player:focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: -2px;
 }
 
-.fa-player:hover .fa-player__who strong {
+button.fa-player:hover .fa-player__who strong {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.fa-signed {
-  align-items: center;
-  display: grid;
-  gap: var(--space-2) var(--space-4);
-  grid-template-columns:
-    44px minmax(88px, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.4fr)
-    auto;
-  padding: var(--space-3) var(--space-4);
-}
-
-.fa-signed-list li + li {
-  border-top: 1px solid var(--color-line);
-}
-
-.fa-signed__who,
-.fa-player__who,
-.fa-signed__deal {
+.fa-player__who {
   display: grid;
   gap: 1px;
   min-width: 0;
 }
 
-.fa-signed__who strong,
 .fa-player__who strong {
   color: var(--color-ink);
   font-size: var(--text-base);
@@ -399,43 +368,9 @@
   white-space: nowrap;
 }
 
-.fa-signed__who small,
-.fa-player__who small,
-.fa-signed__deal small {
+.fa-player__who small {
   color: var(--color-muted);
   font-size: var(--text-xs);
-}
-
-.fa-signed__move {
-  align-items: center;
-  color: var(--color-ink);
-  display: flex;
-  font-size: var(--text-sm);
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.fa-signed__move img {
-  height: 20px;
-  object-fit: contain;
-  width: 20px;
-}
-
-.fa-signed__move b {
-  font-weight: 800;
-}
-
-.fa-signed__deal strong {
-  color: var(--color-ink);
-  font-size: var(--text-base);
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-}
-
-.fa-signed__date {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
 }
 
 /* 팀별 명단 */
@@ -494,7 +429,7 @@
   align-items: center;
   border-radius: var(--radius-md);
   display: grid;
-  gap: var(--space-3);
+  gap: 2px var(--space-3);
   grid-template-columns: 44px minmax(0, 1fr) auto;
   /* 눌렀을 때 배경이 카드 안쪽 여백까지 닿게 좌우로 조금 넓힌다 */
   margin: 0 calc(var(--space-2) * -1);
@@ -546,6 +481,131 @@
   flex-basis: 100%;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
+}
+
+/* 다른 팀에서 데려온 FA·보상선수 */
+.fa-status[data-state='incoming'] {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.fa-status[data-state='incoming'] i {
+  background: var(--color-scheduled);
+}
+
+/* 외국인: 재계약 · 미정 · 결별 · 새 외국인 */
+.fa-status[data-state='foreign-re_signed'] {
+  color: var(--color-ink);
+}
+
+.fa-status[data-state='foreign-re_signed'] i {
+  background: var(--color-success);
+}
+
+.fa-status[data-state='foreign-released'] i {
+  background: var(--color-error);
+}
+
+.fa-status[data-state='foreign-new'] {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.fa-status[data-state='foreign-new'] i {
+  background: var(--color-ticket-gold);
+}
+
+/* 조건 내역 · 계약일: 상태 아래 오른쪽. 사진·이름은 두 줄에 걸쳐 줄 높이가 늘지 않는다. */
+.fa-player__meta {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  grid-column: 3;
+  text-align: right;
+}
+
+.fa-player:has(.fa-player__meta) :is(.fa-photo, .fa-player__who) {
+  grid-row: span 2;
+}
+
+/* 기록 팝업이 없는 줄(외국인·보상선수) */
+div.fa-player {
+  cursor: default;
+}
+
+/* 이적한 FA 아래: 그 대가로 받은 보상선수 */
+.fa-player__compensation {
+  align-items: baseline;
+  background: var(--color-surface-soft);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  gap: 2px 6px;
+  margin: 0 0 var(--space-2) 52px;
+  padding: 6px 10px;
+}
+
+.fa-player__compensation span {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.fa-player__compensation strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.fa-player__compensation small {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+/* FA | 외국인 탭 */
+.fa-tabs {
+  background: var(--color-surface-soft);
+  border-radius: var(--radius-md);
+  display: inline-grid;
+  gap: 4px;
+  grid-auto-columns: minmax(96px, auto);
+  grid-auto-flow: column;
+  justify-self: start;
+  padding: 4px;
+}
+
+.fa-tabs button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  gap: 6px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+}
+
+.fa-tabs button small {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.fa-tabs button[aria-selected='true'] {
+  background: var(--color-paper);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-ink);
+}
+
+.fa-tabs button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 /* ---------- 시즌 결과 ---------- */
@@ -877,26 +937,5 @@
   .fa-board__counts {
     gap: var(--space-4);
     width: 100%;
-  }
-
-  /* 계약 소식: 사진 · 이름 · 날짜 / 이동 / 조건 */
-  .fa-signed {
-    gap: 2px var(--space-3);
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    padding: var(--space-3);
-  }
-
-  .fa-signed .fa-photo {
-    grid-row: span 3;
-  }
-
-  .fa-signed__move,
-  .fa-signed__deal {
-    grid-column: 2 / -1;
-  }
-
-  .fa-signed__date {
-    grid-column: 3;
-    grid-row: 1;
   }
 }

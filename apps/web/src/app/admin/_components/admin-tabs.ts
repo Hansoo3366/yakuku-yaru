@@ -9,6 +9,7 @@ export const ADMIN_TABS = [
   'media',
   'games',
   'free-agents',
+  'foreign-players',
   'cheers',
   'sync',
 ] as const;
@@ -24,6 +25,7 @@ export const ADMIN_TAB_LABELS: Record<AdminTab, string> = {
   media: '직관 사진',
   games: '경기',
   'free-agents': 'FA',
+  'foreign-players': '외국인',
   cheers: '응원가',
   sync: '데이터 갱신',
 };

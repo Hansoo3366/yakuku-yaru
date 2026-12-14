@@ -55,6 +55,15 @@ import {
   updateFreeAgentTerms,
 } from '../free-agents/free-agent.repository.js';
 import {
+  createForeignPlayer,
+  deleteForeignPlayer,
+  findForeignPlayerById,
+  FOREIGN_PLAYER_STATUSES,
+  listForeignPlayers,
+  updateForeignPlayer,
+  type ForeignPlayerStatus,
+} from '../free-agents/foreign-player.repository.js';
+import {
   getCurrentSyncJob,
   getSyncJob,
   isAdminSyncJobType,
@@ -282,6 +291,69 @@ function parseFreeAgentTermsInput(body: Record<string, unknown>) {
     salaryAmount: nullableWholeNumber(body.salaryAmount, '연봉', MAX_FA_AMOUNT),
     incentiveAmount: nullableWholeNumber(body.incentiveAmount, '옵션', MAX_FA_AMOUNT),
     note,
+  };
+}
+
+const FOREIGN_PLAYER_POSITIONS = ['투수', '포수', '내야수', '외야수', '지명타자'];
+
+function parseForeignPlayerDetails(body: Record<string, unknown>) {
+  const statusOn = nullableString(body.statusOn);
+  const fromClub = nullableString(body.fromClub);
+  const note = nullableString(body.note);
+
+  if (statusOn && !DATE_ONLY_RE.test(statusOn)) {
+    throw new HttpError(400, 'INVALID_INPUT', '발표일 형식이 올바르지 않습니다.');
+  }
+
+  if (fromClub && fromClub.length > 100) {
+    throw new HttpError(400, 'INVALID_INPUT', '직전 소속은 100자까지 쓸 수 있습니다.');
+  }
+
+  if (note && note.length > 200) {
+    throw new HttpError(400, 'INVALID_INPUT', '메모는 200자까지 쓸 수 있습니다.');
+  }
+
+  return { statusOn, fromClub, note };
+}
+
+function parseForeignPlayerUpdate(body: Record<string, unknown>) {
+  const status = body.status as ForeignPlayerStatus;
+
+  if (!FOREIGN_PLAYER_STATUSES.includes(status)) {
+    throw new HttpError(400, 'INVALID_INPUT', '외국인 선수 상태가 올바르지 않습니다.');
+  }
+
+  return { status, ...parseForeignPlayerDetails(body) };
+}
+
+function parseForeignPlayerCreate(body: Record<string, unknown>) {
+  const seasonYear = Number(body.seasonYear);
+  const teamId = Number(body.teamId);
+  const playerName = nullableString(body.playerName);
+  const position = nullableString(body.position);
+
+  if (!Number.isSafeInteger(seasonYear) || seasonYear < 2000) {
+    throw new HttpError(400, 'INVALID_INPUT', '올바른 연도가 필요합니다.');
+  }
+
+  if (!Number.isSafeInteger(teamId) || teamId < 1) {
+    throw new HttpError(400, 'INVALID_INPUT', '팀을 골라 주세요.');
+  }
+
+  if (!playerName || playerName.length > 50) {
+    throw new HttpError(400, 'INVALID_INPUT', '선수 이름을 50자 안으로 입력해 주세요.');
+  }
+
+  if (!position || !FOREIGN_PLAYER_POSITIONS.includes(position)) {
+    throw new HttpError(400, 'INVALID_INPUT', '포지션을 골라 주세요.');
+  }
+
+  return {
+    seasonYear,
+    teamId,
+    playerName,
+    position,
+    ...parseForeignPlayerDetails(body),
   };
 }
 
@@ -878,6 +950,110 @@ adminRouter.patch(
       await purgeWebCache();
 
       res.json({ item: await findFreeAgentById(freeAgentId) });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+/** 스토브리그 외국인 재계약 현황. 연도는 FA 와 같은 스토브리그 연도다. */
+adminRouter.get('/foreign-players', async (req, res, next) => {
+  try {
+    const requestedYear =
+      typeof req.query.year === 'string' && req.query.year
+        ? Number(req.query.year)
+        : null;
+
+    if (
+      requestedYear !== null &&
+      (!Number.isSafeInteger(requestedYear) || requestedYear < 2000)
+    ) {
+      throw new HttpError(400, 'INVALID_INPUT', '올바른 연도가 필요합니다.');
+    }
+
+    const seasonYear = requestedYear ?? (await findLatestFreeAgentYear());
+
+    res.json({
+      seasonYear,
+      years: await listFreeAgentYears(),
+      items: seasonYear ? await listForeignPlayers(seasonYear) : [],
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+adminRouter.post('/foreign-players', adminWriteLimit, async (req, res, next) => {
+  try {
+    const input = parseForeignPlayerCreate(req.body ?? {});
+    let id: number;
+
+    try {
+      id = await createForeignPlayer(input);
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+        throw new HttpError(409, 'FOREIGN_PLAYER_EXISTS', '그 팀에 같은 이름의 외국인 선수가 이미 있습니다.');
+      }
+
+      if ((error as { code?: string }).code === 'ER_NO_REFERENCED_ROW_2') {
+        throw new HttpError(400, 'INVALID_INPUT', '팀을 찾을 수 없습니다.');
+      }
+
+      throw error;
+    }
+
+    await purgeWebCache();
+    res.status(201).json({ item: await findForeignPlayerById(id) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+function parseForeignPlayerId(value: string) {
+  const id = Number(value);
+
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new HttpError(400, 'INVALID_INPUT', '올바른 외국인 선수 ID가 필요합니다.');
+  }
+
+  return id;
+}
+
+adminRouter.patch(
+  '/foreign-players/:foreignPlayerId',
+  adminWriteLimit,
+  async (req, res, next) => {
+    try {
+      const id = parseForeignPlayerId(req.params.foreignPlayerId);
+      const input = parseForeignPlayerUpdate(req.body ?? {});
+
+      if (!(await findForeignPlayerById(id))) {
+        throw new HttpError(404, 'FOREIGN_PLAYER_NOT_FOUND', '외국인 선수를 찾을 수 없습니다.');
+      }
+
+      await updateForeignPlayer(id, input);
+      await purgeWebCache();
+      res.json({ item: await findForeignPlayerById(id) });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminRouter.delete(
+  '/foreign-players/:foreignPlayerId',
+  adminWriteLimit,
+  async (req, res, next) => {
+    try {
+      const id = parseForeignPlayerId(req.params.foreignPlayerId);
+
+      if (!(await findForeignPlayerById(id))) {
+        throw new HttpError(404, 'FOREIGN_PLAYER_NOT_FOUND', '외국인 선수를 찾을 수 없습니다.');
+      }
+
+      await deleteForeignPlayer(id);
+      await purgeWebCache();
+      res.status(204).send();
     } catch (error) {
       next(error);
     }

@@ -8,6 +8,9 @@ import { ChevronRight, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState, type CSSProperties } from 'react';
 import type {
+  FaCompensation,
+  ForeignPlayer,
+  ForeignPlayerStatus,
   FreeAgent,
   FreeAgentTeam,
   PostseasonBracket,
@@ -138,13 +141,19 @@ export function ChampionBanner({
 
 /* ---------- FA ---------- */
 
-function PlayerPhoto({ freeAgent }: { freeAgent: FreeAgent }) {
+function PlayerPhoto({
+  profileImageUrl,
+  team,
+}: {
+  profileImageUrl: string | null;
+  team: FreeAgentTeam;
+}) {
   const [failed, setFailed] = useState(false);
 
-  if (!freeAgent.profileImageUrl || failed) {
+  if (!profileImageUrl || failed) {
     return (
       <span aria-hidden="true" className="fa-photo fa-photo--logo">
-        <img alt="" src={getTeamLogoSrc(freeAgent.previousTeam)} />
+        <img alt="" src={getTeamLogoSrc(team)} />
       </span>
     );
   }
@@ -155,7 +164,7 @@ function PlayerPhoto({ freeAgent }: { freeAgent: FreeAgent }) {
       className="fa-photo"
       loading="lazy"
       onError={() => setFailed(true)}
-      src={getPlayerProfileImageSrc(freeAgent.profileImageUrl)}
+      src={getPlayerProfileImageSrc(profileImageUrl)}
     />
   );
 }
@@ -164,6 +173,12 @@ function formatShortDate(dateKey: string) {
   return formatKoreanMonthDay(`${dateKey}T12:00:00+09:00`)
     .replace('월 ', '.')
     .replace('일', '');
+}
+
+/** 비어 있지 않은 것만 " · " 로 잇는다. 모두 비면 null */
+function joinMeta(...parts: (string | null | undefined)[]) {
+  const text = parts.filter(Boolean).join(' · ');
+  return text || null;
 }
 
 /** 미계약 / 잔류 / 이적 → 팀. 글자 배지 대신 점으로 상태를 보인다. */
@@ -190,61 +205,134 @@ function FreeAgentStatus({ freeAgent }: { freeAgent: FreeAgent }) {
   );
 }
 
-/** 계약 소식 한 줄: 사진 · 이름 · 원소속 → 계약 팀 · 조건 */
-function SignedRow({
+/**
+ * 팀 카드의 FA 한 줄. 원소속 팀 카드에서는 잔류·이적 결과를, 계약 팀 카드에서는 영입으로 보인다.
+ * 이적했다면 그 대가로 받은 보상선수를 아래에 붙인다.
+ */
+function FreeAgentRow({
+  compensation,
   freeAgent,
+  incoming = false,
   onOpen,
 }: {
+  compensation?: FaCompensation;
   freeAgent: FreeAgent;
+  incoming?: boolean;
   onOpen: (freeAgent: FreeAgent) => void;
 }) {
-  const newTeam = freeAgent.newTeam;
   const deal = formatFreeAgentDeal(freeAgent);
-  const breakdown = formatFreeAgentBreakdown(freeAgent);
-
-  if (!newTeam) {
-    return null;
-  }
-
-  const stayed = newTeam.id === freeAgent.previousTeam.id;
+  const meta = joinMeta(
+    formatFreeAgentBreakdown(freeAgent),
+    freeAgent.signedOn ? formatShortDate(freeAgent.signedOn) : null,
+  );
 
   return (
     <li>
       <button
         aria-label={`${freeAgent.playerName} 기록 보기`}
-        className="fa-signed"
+        className="fa-player"
         onClick={() => onOpen(freeAgent)}
         type="button"
       >
-        <PlayerPhoto freeAgent={freeAgent} />
-        <span className="fa-signed__who">
+        <PlayerPhoto
+          profileImageUrl={freeAgent.profileImageUrl}
+          team={freeAgent.previousTeam}
+        />
+        <span className="fa-player__who">
           <strong>{freeAgent.playerName}</strong>
           <small>{freeAgent.position}</small>
         </span>
-        <span
-          className="fa-signed__move"
-          data-state={stayed ? 'stayed' : 'moved'}
-        >
-          <img alt="" src={getTeamLogoSrc(freeAgent.previousTeam)} />
-          {stayed ? (
-            <span>{newTeam.shortName} 잔류</span>
-          ) : (
-            <span>
-              {freeAgent.previousTeam.shortName} → <b>{newTeam.shortName}</b>
-            </span>
-          )}
-          {stayed ? null : <img alt="" src={getTeamLogoSrc(newTeam)} />}
-        </span>
-        <span className="fa-signed__deal">
-          <strong>{deal ?? '조건 미공개'}</strong>
-          {breakdown ? <small>{breakdown}</small> : null}
-        </span>
-        {freeAgent.signedOn ? (
-          <time className="fa-signed__date" dateTime={freeAgent.signedOn}>
-            {formatShortDate(freeAgent.signedOn)}
-          </time>
-        ) : null}
+        {incoming ? (
+          <span className="fa-status" data-state="incoming">
+            <i aria-hidden="true" />
+            {freeAgent.previousTeam.shortName}에서 영입
+            {deal ? <b>{deal}</b> : null}
+          </span>
+        ) : (
+          <FreeAgentStatus freeAgent={freeAgent} />
+        )}
+        {meta ? <small className="fa-player__meta">{meta}</small> : null}
       </button>
+      {compensation ? (
+        <p className="fa-player__compensation">
+          <span>보상선수</span>
+          <strong>{compensation.playerName}</strong>
+          <small>
+            {compensation.position} · {compensation.fromTeam.shortName}에서
+          </small>
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+/** 짝이 되는 FA 를 못 찾은 보상선수. 받은 팀 카드에 따로 보인다. */
+function CompensationRow({ compensation }: { compensation: FaCompensation }) {
+  return (
+    <li>
+      <div className="fa-player">
+        <PlayerPhoto
+          profileImageUrl={compensation.profileImageUrl}
+          team={compensation.fromTeam}
+        />
+        <span className="fa-player__who">
+          <strong>{compensation.playerName}</strong>
+          <small>{compensation.position}</small>
+        </span>
+        <span className="fa-status" data-state="incoming">
+          <i aria-hidden="true" />
+          {compensation.fromTeam.shortName}에서 보상선수
+        </span>
+        <small className="fa-player__meta">
+          {formatShortDate(compensation.movedOn)}
+        </small>
+      </div>
+    </li>
+  );
+}
+
+const FOREIGN_STATUS_LABEL: Record<ForeignPlayerStatus, string> = {
+  re_signed: '재계약',
+  pending: '미정',
+  released: '결별',
+  new: '새 외국인',
+};
+
+const FOREIGN_STATUS_ORDER: ForeignPlayerStatus[] = [
+  're_signed',
+  'pending',
+  'released',
+  'new',
+];
+
+function ForeignPlayerRow({ player }: { player: ForeignPlayer }) {
+  const meta = joinMeta(
+    player.note,
+    player.statusOn ? formatShortDate(player.statusOn) : null,
+  );
+
+  return (
+    <li>
+      <div className="fa-player">
+        <PlayerPhoto
+          profileImageUrl={player.profileImageUrl}
+          team={player.team}
+        />
+        <span className="fa-player__who">
+          <strong>{player.playerName}</strong>
+          <small>
+            {joinMeta(
+              player.position,
+              player.fromClub ? `前 ${player.fromClub}` : null,
+            )}
+          </small>
+        </span>
+        <span className="fa-status" data-state={`foreign-${player.status}`}>
+          <i aria-hidden="true" />
+          {FOREIGN_STATUS_LABEL[player.status]}
+        </span>
+        {meta ? <small className="fa-player__meta">{meta}</small> : null}
+      </div>
     </li>
   );
 }
@@ -259,42 +347,76 @@ function toggle<T>(values: T[], value: T) {
 /** 포지션 필터 순서. KBO 이동현황의 포지션 표기를 그대로 쓴다. */
 const POSITION_ORDER = ['투수', '포수', '내야수', '외야수'];
 
+/** 계약한 선수를 최근 계약 순으로 먼저, 미계약 선수는 이름 순으로 뒤에 */
+function compareFreeAgents(a: FreeAgent, b: FreeAgent) {
+  return (
+    Number(Boolean(b.newTeam)) - Number(Boolean(a.newTeam)) ||
+    (b.signedOn ?? '').localeCompare(a.signedOn ?? '') ||
+    a.playerName.localeCompare(b.playerName, 'ko')
+  );
+}
+
+/** 이적한 FA 의 대가로 원소속 팀이 받은 보상선수 */
+function findCompensation(
+  freeAgent: FreeAgent,
+  compensations: FaCompensation[],
+) {
+  const newTeam = freeAgent.newTeam;
+
+  if (!newTeam || newTeam.id === freeAgent.previousTeam.id) {
+    return undefined;
+  }
+
+  return compensations.find(
+    (compensation) =>
+      compensation.toTeam.id === freeAgent.previousTeam.id &&
+      compensation.fromTeam.id === newTeam.id,
+  );
+}
+
+type BoardTab = 'fa' | 'foreign';
+
 /**
- * 스토브리그 FA 현황. 계약 소식(최근 순)과 원소속 팀별 명단.
+ * 스토브리그 FA·외국인 현황. 팀 카드 하나에 그 팀의 FA 결과·영입·보상선수를 모은다.
  * 팀 순서는 정규시즌 최종 순위를 따른다.
  */
 export function FreeAgentBoard({
   faYear,
   items,
+  compensations = [],
+  foreignPlayers = [],
   standings,
   hideTitle = false,
   moreHref,
 }: {
   faYear: number;
   items: FreeAgent[];
+  compensations?: FaCompensation[];
+  foreignPlayers?: ForeignPlayer[];
   standings: TeamStandingsResponse | null;
   /** 페이지 h1 이 이미 같은 제목이면 숨긴다 */
   hideTitle?: boolean;
   /** 홈에서 FA 전용 페이지로 잇는 링크 */
   moreHref?: string;
 }) {
+  const [tab, setTab] = useState<BoardTab>('fa');
   // 여러 개를 고를 수 있고, 아무것도 안 고르면 전체다
   const [teamFilter, setTeamFilter] = useState<number[]>([]);
   const [positionFilter, setPositionFilter] = useState<string[]>([]);
   // 선수를 누르면 KBO 기록 팝업을 연다
   const [opened, setOpened] = useState<FreeAgent | null>(null);
-  // 팀을 고르면 그 팀에서 나간 선수와 들어온 선수를 함께 보여 준다
-  const filtered = useMemo(
-    () =>
-      items.filter(
-        (item) =>
-          (!teamFilter.length ||
-            teamFilter.includes(item.previousTeam.id) ||
-            (item.newTeam != null && teamFilter.includes(item.newTeam.id))) &&
-          (!positionFilter.length || positionFilter.includes(item.position)),
-      ),
-    [items, teamFilter, positionFilter],
-  );
+  const showsTabs = foreignPlayers.length > 0;
+  const activeTab: BoardTab = showsTabs ? tab : 'fa';
+  // 팀 순서는 정규시즌 순위
+  const compareTeams = useMemo(() => {
+    const rankByTeam = new Map(
+      (standings?.items ?? []).map((item) => [item.teamId, item.rank]),
+    );
+
+    return (a: FreeAgentTeam, b: FreeAgentTeam) =>
+      (rankByTeam.get(a.id) ?? 99) - (rankByTeam.get(b.id) ?? 99) ||
+      a.id - b.id;
+  }, [standings]);
   const positions = useMemo(
     () =>
       POSITION_ORDER.filter((position) =>
@@ -302,49 +424,13 @@ export function FreeAgentBoard({
       ),
     [items],
   );
-  const signed = useMemo(
-    () =>
-      filtered
-        .filter((item) => item.newTeam)
-        .sort(
-          (a, b) =>
-            (b.signedOn ?? '').localeCompare(a.signedOn ?? '') ||
-            a.playerName.localeCompare(b.playerName, 'ko'),
-        ),
-    [filtered],
-  );
-  const byTeam = useMemo(() => {
-    const rankByTeam = new Map(
-      (standings?.items ?? []).map((item) => [item.teamId, item.rank]),
-    );
-    const groups = new Map<number, FreeAgent[]>();
 
-    for (const item of filtered) {
-      groups.set(item.previousTeam.id, [
-        ...(groups.get(item.previousTeam.id) ?? []),
-        item,
-      ]);
-    }
-
-    return [...groups.values()]
-      .map((players) =>
-        players.sort(
-          (a, b) =>
-            Number(Boolean(a.newTeam)) - Number(Boolean(b.newTeam)) ||
-            a.playerName.localeCompare(b.playerName, 'ko'),
-        ),
-      )
-      .sort(
-        (a, b) =>
-          (rankByTeam.get(a[0].previousTeam.id) ?? 99) -
-            (rankByTeam.get(b[0].previousTeam.id) ?? 99) ||
-          a[0].previousTeam.id - b[0].previousTeam.id,
-      );
-  }, [filtered, standings]);
-  // 필터 칩의 팀 순서도 정규시즌 순위를 따른다
-  const teamChips = useMemo(() => {
-    const rankByTeam = new Map(
-      (standings?.items ?? []).map((item) => [item.teamId, item.rank]),
+  // 팀 카드: 원소속 FA(+보상선수), 다른 팀에서 영입한 FA, 짝을 못 찾은 보상선수
+  const faCards = useMemo(() => {
+    const matchesPosition = (position: string) =>
+      !positionFilter.length || positionFilter.includes(position);
+    const matched = new Set(
+      items.map((item) => findCompensation(item, compensations)),
     );
     const teams = new Map<number, FreeAgentTeam>();
 
@@ -353,14 +439,110 @@ export function FreeAgentBoard({
       if (item.newTeam) teams.set(item.newTeam.id, item.newTeam);
     }
 
-    return [...teams.values()].sort(
-      (a, b) => (rankByTeam.get(a.id) ?? 99) - (rankByTeam.get(b.id) ?? 99),
-    );
-  }, [items, standings]);
+    for (const compensation of compensations) {
+      teams.set(compensation.toTeam.id, compensation.toTeam);
+    }
+
+    return [...teams.values()]
+      .filter((team) => !teamFilter.length || teamFilter.includes(team.id))
+      .sort(compareTeams)
+      .map((team) => ({
+        team,
+        own: items
+          .filter(
+            (item) =>
+              item.previousTeam.id === team.id &&
+              matchesPosition(item.position),
+          )
+          .sort(compareFreeAgents),
+        incoming: items
+          .filter(
+            (item) =>
+              item.newTeam?.id === team.id &&
+              item.previousTeam.id !== team.id &&
+              matchesPosition(item.position),
+          )
+          .sort(compareFreeAgents),
+        extraCompensations: compensations.filter(
+          (compensation) =>
+            compensation.toTeam.id === team.id &&
+            !matched.has(compensation) &&
+            matchesPosition(compensation.position),
+        ),
+      }))
+      .filter(
+        (card) =>
+          card.own.length ||
+          card.incoming.length ||
+          card.extraCompensations.length,
+      );
+  }, [items, compensations, teamFilter, positionFilter, compareTeams]);
+
+  const foreignCards = useMemo(() => {
+    const groups = new Map<number, ForeignPlayer[]>();
+
+    for (const player of foreignPlayers) {
+      groups.set(player.team.id, [
+        ...(groups.get(player.team.id) ?? []),
+        player,
+      ]);
+    }
+
+    return [...groups.values()]
+      .filter(
+        (players) =>
+          !teamFilter.length || teamFilter.includes(players[0].team.id),
+      )
+      .map((players) =>
+        players.sort(
+          (a, b) =>
+            FOREIGN_STATUS_ORDER.indexOf(a.status) -
+              FOREIGN_STATUS_ORDER.indexOf(b.status) ||
+            a.playerName.localeCompare(b.playerName, 'ko'),
+        ),
+      )
+      .sort((a, b) => compareTeams(a[0].team, b[0].team));
+  }, [foreignPlayers, teamFilter, compareTeams]);
+
+  // 필터 칩: 보고 있는 탭에 나오는 팀만, 정규시즌 순위대로
+  const teamChips = useMemo(() => {
+    const teams = new Map<number, FreeAgentTeam>();
+
+    if (activeTab === 'fa') {
+      for (const item of items) {
+        teams.set(item.previousTeam.id, item.previousTeam);
+        if (item.newTeam) teams.set(item.newTeam.id, item.newTeam);
+      }
+    } else {
+      for (const player of foreignPlayers) {
+        teams.set(player.team.id, player.team);
+      }
+    }
+
+    return [...teams.values()].sort(compareTeams);
+  }, [activeTab, items, foreignPlayers, compareTeams]);
+
   const allSigned = items.filter((item) => item.newTeam);
   const movedCount = allSigned.filter(
     (item) => item.newTeam?.id !== item.previousTeam.id,
   ).length;
+  const foreignCount = (status: ForeignPlayerStatus) =>
+    foreignPlayers.filter((player) => player.status === status).length;
+  const counts: [string, number][] =
+    activeTab === 'fa'
+      ? [
+          ['FA 자격', items.length],
+          ['계약', allSigned.length],
+          ['이적', movedCount],
+          ['미계약', items.length - allSigned.length],
+        ]
+      : [
+          ['재계약', foreignCount('re_signed')],
+          ['미정', foreignCount('pending')],
+          ['결별', foreignCount('released')],
+          ['새 외국인', foreignCount('new')],
+        ];
+  const isEmpty = activeTab === 'fa' ? !faCards.length : !foreignCards.length;
 
   return (
     <section
@@ -374,35 +556,51 @@ export function FreeAgentBoard({
             <h2 id="fa-board-title">
               {moreHref ? (
                 <Link href={moreHref}>
-                  {faYear} 스토브리그 FA
+                  {faYear} 스토브리그
                   <ChevronRight aria-hidden="true" size={20} />
                 </Link>
               ) : (
-                `${faYear} 스토브리그 FA`
+                `${faYear} 스토브리그`
               )}
             </h2>
           )}
-          <p>KBO 선수 이동현황 기준 · 계약 조건은 구단 발표 기준</p>
+          <p>
+            {activeTab === 'fa'
+              ? 'KBO 선수 이동현황 기준 · 계약 조건은 구단 발표 기준'
+              : '지난 시즌 뛴 외국인 선수(아시아쿼터 포함) · 구단 발표 기준'}
+          </p>
         </div>
         <dl className="fa-board__counts">
-          <div>
-            <dt>FA 자격</dt>
-            <dd>{items.length}명</dd>
-          </div>
-          <div>
-            <dt>계약</dt>
-            <dd>{allSigned.length}명</dd>
-          </div>
-          <div>
-            <dt>이적</dt>
-            <dd>{movedCount}명</dd>
-          </div>
-          <div>
-            <dt>미계약</dt>
-            <dd>{items.length - allSigned.length}명</dd>
-          </div>
+          {counts.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}명</dd>
+            </div>
+          ))}
         </dl>
       </header>
+
+      {showsTabs ? (
+        <div aria-label="FA·외국인 보기" className="fa-tabs" role="tablist">
+          {(
+            [
+              ['fa', 'FA', items.length],
+              ['foreign', '외국인', foreignPlayers.length],
+            ] as const
+          ).map(([value, label, count]) => (
+            <button
+              aria-selected={activeTab === value}
+              key={value}
+              onClick={() => setTab(value)}
+              role="tab"
+              type="button"
+            >
+              {label}
+              <small>{count}</small>
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="fa-filters">
         <div aria-label="팀 필터" className="fa-filters__teams" role="group">
@@ -425,93 +623,121 @@ export function FreeAgentBoard({
             </button>
           ))}
         </div>
-        <div
-          aria-label="포지션 필터"
-          className="fa-filters__positions"
-          role="group"
-        >
-          <button
-            aria-pressed={!positionFilter.length}
-            onClick={() => setPositionFilter([])}
-            type="button"
+        {activeTab === 'fa' ? (
+          <div
+            aria-label="포지션 필터"
+            className="fa-filters__positions"
+            role="group"
           >
-            전체 포지션
-          </button>
-          {positions.map((position) => (
             <button
-              aria-pressed={positionFilter.includes(position)}
-              key={position}
-              onClick={() =>
-                setPositionFilter(toggle(positionFilter, position))
-              }
+              aria-pressed={!positionFilter.length}
+              onClick={() => setPositionFilter([])}
               type="button"
             >
-              {position}
+              전체 포지션
             </button>
-          ))}
-        </div>
+            {positions.map((position) => (
+              <button
+                aria-pressed={positionFilter.includes(position)}
+                key={position}
+                onClick={() =>
+                  setPositionFilter(toggle(positionFilter, position))
+                }
+                type="button"
+              >
+                {position}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
-      {filtered.length ? null : (
-        <p className="fa-board__empty">조건에 맞는 FA 선수가 없어요.</p>
-      )}
+      {isEmpty ? (
+        <p className="fa-board__empty">
+          {activeTab === 'fa'
+            ? '조건에 맞는 FA 선수가 없어요.'
+            : '조건에 맞는 외국인 선수가 없어요.'}
+        </p>
+      ) : null}
 
-      {signed.length ? (
-        <div className="fa-board__block">
-          <h3>계약 소식</h3>
-          <ul className="fa-signed-list">
-            {signed.map((freeAgent) => (
-              <SignedRow
-                freeAgent={freeAgent}
-                key={freeAgent.id}
-                onOpen={setOpened}
-              />
-            ))}
-          </ul>
+      {activeTab === 'fa' && faCards.length ? (
+        <div className="fa-teams">
+          {faCards.map(({ team, own, incoming, extraCompensations }) => {
+            const signedCount = own.filter((item) => item.newTeam).length;
+            const summary = joinMeta(
+              own.length ? `FA ${own.length}명` : null,
+              signedCount ? `계약 ${signedCount}` : null,
+              incoming.length ? `영입 ${incoming.length}` : null,
+            );
+
+            return (
+              <section className="fa-team" key={team.id}>
+                <header className="fa-team__head">
+                  <img alt="" src={getTeamLogoSrc(team)} />
+                  <h4>{team.name}</h4>
+                  {summary ? <span>{summary}</span> : null}
+                </header>
+                <ul className="fa-team__list">
+                  {own.map((freeAgent) => (
+                    <FreeAgentRow
+                      compensation={findCompensation(freeAgent, compensations)}
+                      freeAgent={freeAgent}
+                      key={freeAgent.id}
+                      onOpen={setOpened}
+                    />
+                  ))}
+                  {incoming.map((freeAgent) => (
+                    <FreeAgentRow
+                      freeAgent={freeAgent}
+                      incoming
+                      key={`in-${freeAgent.id}`}
+                      onOpen={setOpened}
+                    />
+                  ))}
+                  {extraCompensations.map((compensation) => (
+                    <CompensationRow
+                      compensation={compensation}
+                      key={`comp-${compensation.id}`}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       ) : null}
 
-      {byTeam.length ? (
-        <div className="fa-board__block">
-          <h3>팀별 FA 명단</h3>
-          <div className="fa-teams">
-            {byTeam.map((players) => {
-              const team = players[0].previousTeam;
-              const teamSigned = players.filter((item) => item.newTeam).length;
+      {activeTab === 'foreign' && foreignCards.length ? (
+        <div className="fa-teams">
+          {foreignCards.map((players) => {
+            const team = players[0].team;
+            const summary = joinMeta(
+              ...FOREIGN_STATUS_ORDER.map((status) => {
+                const count = players.filter(
+                  (player) => player.status === status,
+                ).length;
 
-              return (
-                <section className="fa-team" key={team.id}>
-                  <header className="fa-team__head">
-                    <img alt="" src={getTeamLogoSrc(team)} />
-                    <h4>{team.name}</h4>
-                    <span>
-                      {players.length}명
-                      {teamSigned ? ` · 계약 ${teamSigned}` : ''}
-                    </span>
-                  </header>
-                  <ul className="fa-team__list">
-                    {players.map((freeAgent) => (
-                      <li key={freeAgent.id}>
-                        <button
-                          aria-label={`${freeAgent.playerName} 기록 보기`}
-                          className="fa-player"
-                          onClick={() => setOpened(freeAgent)}
-                          type="button"
-                        >
-                          <PlayerPhoto freeAgent={freeAgent} />
-                          <span className="fa-player__who">
-                            <strong>{freeAgent.playerName}</strong>
-                            <small>{freeAgent.position}</small>
-                          </span>
-                          <FreeAgentStatus freeAgent={freeAgent} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+                return count
+                  ? `${status === 'new' ? '새' : FOREIGN_STATUS_LABEL[status]} ${count}`
+                  : null;
+              }),
+            );
+
+            return (
+              <section className="fa-team" key={team.id}>
+                <header className="fa-team__head">
+                  <img alt="" src={getTeamLogoSrc(team)} />
+                  <h4>{team.name}</h4>
+                  {summary ? <span>{summary}</span> : null}
+                </header>
+                <ul className="fa-team__list">
+                  {players.map((player) => (
+                    <ForeignPlayerRow key={player.id} player={player} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       ) : null}
 

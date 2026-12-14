@@ -605,6 +605,11 @@
   min-width: 0;
 }
 
+/* 외국인 상태 칩은 글자 폭만큼 */
+.admin-fa-signed .admin-chip {
+  justify-self: start;
+}
+
 .admin-fa-signed small,
 .admin-fa-deal small {
   color: var(--color-muted);

@@ -11,6 +11,8 @@ import {
   findLatestFreeAgentYear,
   listFreeAgents,
 } from '../free-agents/free-agent.repository.js';
+import { listFaCompensations } from '../free-agents/fa-compensation.repository.js';
+import { listForeignPlayers } from '../free-agents/foreign-player.repository.js';
 import { loadPlayerRecord } from '../free-agents/player-record.service.js';
 import { findFreeAgentPlayerKey } from '../free-agents/player-record.repository.js';
 import { listTeams } from './team.repository.js';
@@ -117,7 +119,7 @@ teamRouter.get('/season-projection', async (req, res, next) => {
   }
 });
 
-/** 스토브리그 FA 명단과 계약 결과. 연도를 빼면 가장 최근 스토브리그. */
+/** 스토브리그 FA 명단과 계약 결과, 보상선수, 외국인 재계약 현황. 연도를 빼면 가장 최근 스토브리그. */
 teamRouter.get('/free-agents', async (req, res, next) => {
   try {
     const requestedYear =
@@ -134,9 +136,12 @@ teamRouter.get('/free-agents', async (req, res, next) => {
 
     const faYear = requestedYear ?? (await findLatestFreeAgentYear());
 
+    // FA 보상선수와 외국인 재계약 현황도 같은 스토브리그라 함께 보낸다
     res.json({
       faYear,
       items: faYear ? await listFreeAgents(faYear) : [],
+      compensations: faYear ? await listFaCompensations(faYear) : [],
+      foreignPlayers: faYear ? await listForeignPlayers(faYear) : [],
     });
   } catch (error) {
     next(error);

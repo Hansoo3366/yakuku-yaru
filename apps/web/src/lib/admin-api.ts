@@ -1,5 +1,10 @@
 import { request } from './api';
-import type { FreeAgent, FreeAgentsResponse } from './baseball-api';
+import type {
+  ForeignPlayer,
+  ForeignPlayerStatus,
+  FreeAgent,
+  FreeAgentsResponse,
+} from './baseball-api';
 
 export type AdminSummary = {
   users: number;
@@ -338,6 +343,65 @@ export function updateAdminFreeAgent(
   return request<{ item: FreeAgent }>(`/admin/free-agents/${freeAgentId}`, {
     method: 'PATCH',
     body: input,
+    token,
+  });
+}
+
+export type AdminForeignPlayersResponse = {
+  seasonYear: number | null;
+  years: number[];
+  items: ForeignPlayer[];
+};
+
+export type AdminForeignPlayerInput = {
+  status: ForeignPlayerStatus;
+  statusOn: string | null;
+  fromClub: string | null;
+  note: string | null;
+};
+
+export type AdminForeignPlayerCreateInput = {
+  seasonYear: number;
+  teamId: number;
+  playerName: string;
+  position: string;
+  statusOn: string | null;
+  fromClub: string | null;
+  note: string | null;
+};
+
+export function listAdminForeignPlayers(token: string, year: number | null) {
+  return request<AdminForeignPlayersResponse>(
+    `/admin/foreign-players${year ? `?year=${year}` : ''}`,
+    { token },
+  );
+}
+
+export function createAdminForeignPlayer(
+  input: AdminForeignPlayerCreateInput,
+  token: string,
+) {
+  return request<{ item: ForeignPlayer }>('/admin/foreign-players', {
+    method: 'POST',
+    body: input,
+    token,
+  });
+}
+
+export function updateAdminForeignPlayer(
+  foreignPlayerId: number,
+  input: AdminForeignPlayerInput,
+  token: string,
+) {
+  return request<{ item: ForeignPlayer }>(
+    `/admin/foreign-players/${foreignPlayerId}`,
+    { method: 'PATCH', body: input, token },
+  );
+}
+
+export function deleteAdminForeignPlayer(foreignPlayerId: number, token: string) {
+  return request<void>(`/admin/foreign-players/${foreignPlayerId}`, {
+    method: 'DELETE',
     token,
   });
 }

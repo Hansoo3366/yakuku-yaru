@@ -5,6 +5,15 @@ import {
   KBO_TRADE_SECTIONS,
 } from './kbo-free-agent.client.js';
 import {
+  linkFaCompensationPlayers,
+  upsertFaCompensation,
+} from './fa-compensation.repository.js';
+import {
+  linkForeignPlayers,
+  markForeignPlayerReleased,
+  seedForeignPlayers,
+} from './foreign-player.repository.js';
+import {
   applyFreeAgentContract,
   countFreeAgents,
   linkFreeAgentPlayers,
@@ -15,7 +24,110 @@ import {
   getKoreaDateKey,
   getStoveLeagueYear,
   isContractInStoveLeague,
+  parseCompensationMove,
+  type KboTradeRow,
 } from './parse-free-agent.js';
+
+type TeamIds = Awaited<ReturnType<typeof listTeamIdsByShortName>>;
+
+/**
+ * 외국인 교체 선수는 8월 15일까지 등록해야 포스트시즌에 뛸 수 있어, 그 전에 방출된 외국인은
+ * 시즌 중 교체로, 그 뒤 방출은 시즌을 마친 뒤 결별로 본다.
+ */
+function getInSeasonReleaseCutoff(seasonYear: number) {
+  return `${seasonYear}-08-16`;
+}
+
+/** faYear 스토브리그에 걸친 두 해(올해까지만)의 한 항목을 모두 받는다 */
+async function fetchStoveLeagueRows(
+  faYear: number,
+  section: (typeof KBO_TRADE_SECTIONS)[keyof typeof KBO_TRADE_SECTIONS],
+) {
+  const currentYear = Number(getKoreaDateKey(new Date()).slice(0, 4));
+  const rows: KboTradeRow[] = [];
+
+  for (const seasonYear of [faYear, faYear + 1]) {
+    if (seasonYear <= currentYear) {
+      rows.push(...(await fetchKboTradeRows({ seasonYear, section })));
+    }
+  }
+
+  return rows.filter((row) => row.date < `${faYear + 1}-11-01`);
+}
+
+/** FA 보상선수. 비고 "SSG→삼성"이 보상선수의 이동 방향이다. */
+async function syncFaCompensations(
+  faYear: number,
+  qualifiedOn: string,
+  teamIds: TeamIds,
+) {
+  const rows = await fetchStoveLeagueRows(
+    faYear,
+    KBO_TRADE_SECTIONS.faCompensation,
+  );
+  let saved = 0;
+
+  for (const row of rows) {
+    const move = parseCompensationMove(row.note);
+    const fromTeamId = move ? teamIds.get(move.fromShortName) : undefined;
+    // 비고가 비면 표의 팀(보상선수를 받은 팀)만 안다. 그때는 건너뛴다.
+    const toTeamId = move ? teamIds.get(move.toShortName) : undefined;
+
+    if (row.date < qualifiedOn || !fromTeamId || !toTeamId) {
+      continue;
+    }
+
+    await upsertFaCompensation({
+      faYear,
+      playerName: row.playerName,
+      position: row.position,
+      fromTeamId,
+      toTeamId,
+      movedOn: row.date,
+    });
+    saved += 1;
+  }
+
+  return { saved, linked: await linkFaCompensationPlayers(faYear) };
+}
+
+/**
+ * 지난 시즌(faYear) 외국인 재계약 현황. 처음 한 번 시즌 출전 기록으로 명단을 채우고,
+ * KBO 자유계약선수·웨이버 공시가 나면 결별로 바꾼다. 재계약·새 외국인은 관리자가 넣는다.
+ */
+async function syncForeignPlayers(faYear: number, teamIds: TeamIds) {
+  const cutoff = getInSeasonReleaseCutoff(faYear);
+  const releases: KboTradeRow[] = [];
+
+  for (const section of [KBO_TRADE_SECTIONS.release, KBO_TRADE_SECTIONS.waiver]) {
+    releases.push(...(await fetchStoveLeagueRows(faYear, section)));
+  }
+
+  const inSeason = new Set(
+    releases
+      .filter((row) => row.date.startsWith(`${faYear}-`) && row.date < cutoff)
+      .map((row) => `${row.teamShortName}:${row.playerName}`),
+  );
+  const seeded = await seedForeignPlayers(faYear, inSeason);
+  let released = 0;
+
+  for (const row of releases) {
+    const teamId = teamIds.get(row.teamShortName);
+
+    if (!teamId || row.date < cutoff) {
+      continue;
+    }
+
+    released += await markForeignPlayerReleased({
+      seasonYear: faYear,
+      teamId,
+      playerName: row.playerName,
+      releasedOn: row.date,
+    });
+  }
+
+  return { seeded, released, linked: await linkForeignPlayers(faYear) };
+}
 
 /** 지금이 스토브리그면 그해, 아니면 null. 매일 동기화가 비시즌에만 FA 를 받는다. */
 export function getCurrentStoveLeagueYear(now = new Date()) {
@@ -92,12 +204,16 @@ export async function syncKboFreeAgents(faYear: number) {
   }
 
   const linked = await linkFreeAgentPlayers(faYear);
+  const compensations = qualifiedOn
+    ? await syncFaCompensations(faYear, qualifiedOn, teamIds)
+    : { saved: 0, linked: 0 };
+  const foreignPlayers = await syncForeignPlayers(faYear, teamIds);
   // 선수 기록(올시즌·통산)은 없거나 오래된 것만 받는다
   const records = await syncFreeAgentRecords(faYear);
 
   syncLog(
     'kbo-free-agents',
-    `${faYear} 스토브리그 — 자격 ${qualified.length}명(신규 ${inserted}), 계약 반영 ${signed}건, 사진 연결 ${linked}명`,
+    `${faYear} 스토브리그 — 자격 ${qualified.length}명(신규 ${inserted}), 계약 반영 ${signed}건, 사진 연결 ${linked}명, 보상선수 ${compensations.saved}명, 외국인 새로 채움 ${foreignPlayers.seeded}명·결별 반영 ${foreignPlayers.released}명`,
   );
 
   return {
@@ -107,6 +223,8 @@ export async function syncKboFreeAgents(faYear: number) {
     signed,
     linked,
     unknownTeams,
+    compensations,
+    foreignPlayers,
     records,
   };
 }

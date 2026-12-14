@@ -13,8 +13,11 @@ const MAX_PAGES = 5;
 
 /** KBO 선수 이동현황 '항목' 값. 화면의 선택 상자 번호와 같다. */
 export const KBO_TRADE_SECTIONS = {
+  waiver: '7',
+  release: '10',
   faContract: '13',
   faQualified: '14',
+  faCompensation: '16',
 } as const;
 
 /** 한 해의 선수 이동 중 한 항목을 전부 받는다. 비고(계약 조건)는 KBO 가 비워 둔다. */

@@ -141,8 +141,8 @@ export function HomePageClient({
   });
   const freeAgents =
     finishedSeason && freeAgentsQuery.data?.faYear === seasonYear
-      ? freeAgentsQuery.data.items
-      : [];
+      ? freeAgentsQuery.data
+      : null;
   const seasonRange = useMemo(
     () => getAttendanceSeasonRange(seasonYear),
     [seasonYear],
@@ -411,11 +411,13 @@ export function HomePageClient({
 
       {finishedSeason ? (
         <section className="dashboard-league-zone stack">
-          {freeAgents.length ? (
+          {freeAgents?.items.length ? (
             <FreeAgentBoard
-              moreHref="/fa"
+              compensations={freeAgents.compensations}
               faYear={seasonYear}
-              items={freeAgents}
+              foreignPlayers={freeAgents.foreignPlayers}
+              items={freeAgents.items}
+              moreHref="/fa"
               standings={teamStandings}
             />
           ) : null}

@@ -11,6 +11,7 @@ import {
   fetchCurrentAdminSyncJob,
   listAdminAttendanceRecords,
   listAdminComments,
+  listAdminForeignPlayers,
   listAdminFreeAgents,
   listAdminGames,
   listAdminPosts,
@@ -50,6 +51,8 @@ export const adminKeys = {
       input.page,
     ] as const,
   freeAgents: (year: number | null) => ['admin', 'free-agents', year] as const,
+  foreignPlayers: (year: number | null) =>
+    ['admin', 'foreign-players', year] as const,
   syncJob: () => ['admin', 'sync-job'] as const,
 };
 
@@ -184,6 +187,16 @@ export function useAdminFreeAgentsQuery(year: number | null) {
   return useQuery({
     queryKey: adminKeys.freeAgents(year),
     queryFn: () => listAdminFreeAgents(token, year),
+    enabled: Boolean(token),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminForeignPlayersQuery(year: number | null) {
+  const token = useAdminToken();
+  return useQuery({
+    queryKey: adminKeys.foreignPlayers(year),
+    queryFn: () => listAdminForeignPlayers(token, year),
     enabled: Boolean(token),
     placeholderData: keepPreviousData,
   });

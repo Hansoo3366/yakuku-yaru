@@ -135,7 +135,9 @@ export default async function FreeAgentsPage() {
 
       {faYear && items.length ? (
         <FreeAgentBoard
+          compensations={data?.compensations}
           faYear={faYear}
+          foreignPlayers={data?.foreignPlayers}
           hideTitle
           items={items}
           standings={standings}

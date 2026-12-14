@@ -25,7 +25,7 @@ import {
 } from '@/components/StoveLeague';
 import { TeamStandingsTable } from '@/components/TeamStandingsTable';
 import type {
-  FreeAgent,
+  FreeAgentsResponse,
   Game,
   PostseasonBracket as PostseasonBracketData,
   SeasonProjectionResponse,
@@ -75,7 +75,7 @@ type Props = {
   postseason: PostseasonBracketData | null;
   /** 한국시리즈가 끝났을 때만 넘어온다. 스토브리그 화면으로 바꾼다. */
   finishedSeason: PostseasonBracketData | null;
-  freeAgents: FreeAgent[];
+  freeAgents: FreeAgentsResponse | null;
   teams: Team[];
   projection: SeasonProjectionResponse | null;
   projectionLoading: boolean;
@@ -240,11 +240,13 @@ export function PublicHome({
 
       {finishedSeason ? (
         <>
-          {freeAgents.length ? (
+          {freeAgents?.items.length ? (
             <FreeAgentBoard
-              moreHref="/fa"
+              compensations={freeAgents.compensations}
               faYear={finishedSeason.seasonYear}
-              items={freeAgents}
+              foreignPlayers={freeAgents.foreignPlayers}
+              items={freeAgents.items}
+              moreHref="/fa"
               standings={standings}
             />
           ) : null}
