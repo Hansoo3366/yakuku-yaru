@@ -353,21 +353,26 @@ export type AdminForeignPlayersResponse = {
   items: ForeignPlayer[];
 };
 
-export type AdminForeignPlayerInput = {
-  status: ForeignPlayerStatus;
+/** 금액은 달러 */
+export type AdminForeignPlayerDetailsInput = {
   statusOn: string | null;
   fromClub: string | null;
+  totalAmount: number | null;
+  signingBonus: number | null;
+  salaryAmount: number | null;
+  incentiveAmount: number | null;
   note: string | null;
 };
 
-export type AdminForeignPlayerCreateInput = {
+export type AdminForeignPlayerInput = AdminForeignPlayerDetailsInput & {
+  status: ForeignPlayerStatus;
+};
+
+export type AdminForeignPlayerCreateInput = AdminForeignPlayerDetailsInput & {
   seasonYear: number;
   teamId: number;
   playerName: string;
   position: string;
-  statusOn: string | null;
-  fromClub: string | null;
-  note: string | null;
 };
 
 export function listAdminForeignPlayers(token: string, year: number | null) {

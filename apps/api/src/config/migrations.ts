@@ -1115,6 +1115,22 @@ async function addFreeAgentOptionYears() {
   }
 }
 
+/** 외국인 계약 금액. 외국인 계약은 달러로 발표하므로 달러 단위로 저장한다. */
+async function addForeignPlayerAmounts() {
+  for (const column of [
+    'total_amount',
+    'signing_bonus',
+    'salary_amount',
+    'incentive_amount',
+  ]) {
+    if (!(await columnExists('foreign_players', column))) {
+      await db.execute(
+        `ALTER TABLE foreign_players ADD COLUMN ${column} INT UNSIGNED NULL AFTER from_club`,
+      );
+    }
+  }
+}
+
 /**
  * 스토브리그 외국인 선수 재계약 현황. 지난 시즌 뛴 외국인(아시아쿼터 포함)을 KBO 출전 기록으로 채우고,
  * 재계약·결별은 KBO 자유계약선수 공시와 관리자 입력으로, 새 외국인은 관리자가 넣는다.
@@ -1199,6 +1215,7 @@ const MIGRATIONS: readonly Migration[] = [
     id: '0009_foreign_players_and_fa_compensations',
     up: addForeignPlayersAndFaCompensations,
   },
+  { id: '0010_foreign_player_amounts', up: addForeignPlayerAmounts },
 ];
 
 const MIGRATION_LOCK_NAME = 'yakuku_yaru_migrations';

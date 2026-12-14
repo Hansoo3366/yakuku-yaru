@@ -32,15 +32,27 @@ export type ForeignPlayer = {
   statusOn: string | null;
   /** 새 외국인의 직전 소속 (예: "피츠버그 파이리츠") */
   fromClub: string | null;
-  /** 계약 조건 메모 (예: "총액 120만 달러") */
+  /** 계약 금액(달러). 총액이 비면 화면에서 나머지 합계를 쓴다 */
+  totalAmount: number | null;
+  signingBonus: number | null;
+  salaryAmount: number | null;
+  incentiveAmount: number | null;
+  /** 계약 조건 메모 (예: "보장 80만") */
   note: string | null;
 };
 
-export type ForeignPlayerInput = {
-  status: ForeignPlayerStatus;
+export type ForeignPlayerDetails = {
   statusOn: string | null;
   fromClub: string | null;
+  totalAmount: number | null;
+  signingBonus: number | null;
+  salaryAmount: number | null;
+  incentiveAmount: number | null;
   note: string | null;
+};
+
+export type ForeignPlayerInput = ForeignPlayerDetails & {
+  status: ForeignPlayerStatus;
 };
 
 type ForeignPlayerRow = RowDataPacket & {
@@ -55,8 +67,14 @@ type ForeignPlayerRow = RowDataPacket & {
   status: ForeignPlayerStatus;
   status_on: string | null;
   from_club: string | null;
+  total_amount: number | null;
+  signing_bonus: number | null;
+  salary_amount: number | null;
+  incentive_amount: number | null;
   note: string | null;
 };
+
+const toAmount = (value: number | null) => (value == null ? null : Number(value));
 
 function toForeignPlayer(row: ForeignPlayerRow): ForeignPlayer {
   return {
@@ -73,6 +91,10 @@ function toForeignPlayer(row: ForeignPlayerRow): ForeignPlayer {
     status: row.status,
     statusOn: row.status_on,
     fromClub: row.from_club,
+    totalAmount: toAmount(row.total_amount),
+    signingBonus: toAmount(row.signing_bonus),
+    salaryAmount: toAmount(row.salary_amount),
+    incentiveAmount: toAmount(row.incentive_amount),
     note: row.note,
   };
 }
@@ -89,6 +111,10 @@ const selectForeignPlayer = `
          fp.status,
          DATE_FORMAT(fp.status_on, '%Y-%m-%d') AS status_on,
          fp.from_club,
+         fp.total_amount,
+         fp.signing_bonus,
+         fp.salary_amount,
+         fp.incentive_amount,
          fp.note
   FROM foreign_players fp
   JOIN teams t ON t.id = fp.team_id
@@ -197,6 +223,44 @@ export async function seedForeignPlayers(
   return inserted;
 }
 
+/**
+ * seasonYear 정규시즌 마지막 경기 날짜(YYYY-MM-DD). 이 날까지 방출된 외국인은 시즌 중 교체로 본다.
+ * 경기 기록이 없으면 null.
+ */
+export async function getRegularSeasonEndDate(seasonYear: number) {
+  const [rows] = await db.query<(RowDataPacket & { last_date: string | null })[]>(
+    `SELECT DATE_FORMAT(MAX(game_date), '%Y-%m-%d') AS last_date
+     FROM games
+     WHERE kbo_series_id = '0'
+       AND status = 'finished'
+       AND game_date >= ? AND game_date < ?`,
+    [`${seasonYear}-01-01`, `${seasonYear + 1}-01-01`],
+  );
+
+  return rows[0]?.last_date ?? null;
+}
+
+/**
+ * 시즌 중에 방출된 외국인을 명단에서 뺀다. 예전 기준으로 이미 들어간 선수를 정리하려는 것이라,
+ * 관리자가 재계약·새 외국인으로 정한 선수는 남긴다.
+ */
+export async function removeInSeasonReleasedForeignPlayer(input: {
+  seasonYear: number;
+  teamId: number;
+  playerName: string;
+}) {
+  const [result] = await db.execute<ResultSetHeader>(
+    `DELETE FROM foreign_players
+     WHERE season_year = ?
+       AND team_id = ?
+       AND player_name = ?
+       AND status IN ('pending', 'released')`,
+    [input.seasonYear, input.teamId, input.playerName],
+  );
+
+  return result.affectedRows;
+}
+
 /** KBO 자유계약선수 공시 = 결별. 관리자가 이미 정한 상태는 건드리지 않는다. */
 export async function markForeignPlayerReleased(input: {
   seasonYear: number;
@@ -283,19 +347,19 @@ export async function linkForeignPlayers(seasonYear: number) {
   return linked;
 }
 
-export async function createForeignPlayer(input: {
-  seasonYear: number;
-  teamId: number;
-  playerName: string;
-  position: string;
-  statusOn: string | null;
-  fromClub: string | null;
-  note: string | null;
-}) {
+export async function createForeignPlayer(
+  input: ForeignPlayerDetails & {
+    seasonYear: number;
+    teamId: number;
+    playerName: string;
+    position: string;
+  },
+) {
   const [result] = await db.execute<ResultSetHeader>(
     `INSERT INTO foreign_players
-       (season_year, team_id, player_name, position, status, status_on, from_club, note)
-     VALUES (?, ?, ?, ?, 'new', ?, ?, ?)`,
+       (season_year, team_id, player_name, position, status, status_on, from_club,
+        total_amount, signing_bonus, salary_amount, incentive_amount, note)
+     VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?)`,
     [
       input.seasonYear,
       input.teamId,
@@ -303,6 +367,10 @@ export async function createForeignPlayer(input: {
       input.position,
       input.statusOn,
       input.fromClub,
+      input.totalAmount,
+      input.signingBonus,
+      input.salaryAmount,
+      input.incentiveAmount,
       input.note,
     ],
   );
@@ -313,9 +381,21 @@ export async function createForeignPlayer(input: {
 export async function updateForeignPlayer(id: number, input: ForeignPlayerInput) {
   await db.execute(
     `UPDATE foreign_players
-     SET status = ?, status_on = ?, from_club = ?, note = ?
+     SET status = ?, status_on = ?, from_club = ?,
+         total_amount = ?, signing_bonus = ?, salary_amount = ?, incentive_amount = ?,
+         note = ?
      WHERE id = ?`,
-    [input.status, input.statusOn, input.fromClub, input.note, id],
+    [
+      input.status,
+      input.statusOn,
+      input.fromClub,
+      input.totalAmount,
+      input.signingBonus,
+      input.salaryAmount,
+      input.incentiveAmount,
+      input.note,
+      id,
+    ],
   );
 }
 

@@ -18,7 +18,12 @@ import type {
   TeamStandingsResponse,
 } from '@/lib/baseball-api';
 import { formatKoreanMonthDay } from '@/lib/date-format';
-import { formatFreeAgentBreakdown, formatFreeAgentDeal } from '@/lib/fa-amount';
+import {
+  formatForeignPlayerBreakdown,
+  formatForeignPlayerDeal,
+  formatFreeAgentBreakdown,
+  formatFreeAgentDeal,
+} from '@/lib/fa-amount';
 import { formatKboChampionshipLabel } from '@/lib/kbo-championship-history';
 import { getPlayerProfileImageSrc } from '@/lib/player-image';
 import { getTeamLogoSrc } from '@/lib/team-logo';
@@ -295,7 +300,9 @@ const FOREIGN_STATUS_ORDER: ForeignPlayerStatus[] = [
 ];
 
 function ForeignPlayerRow({ player }: { player: ForeignPlayer }) {
+  const deal = formatForeignPlayerDeal(player);
   const meta = joinMeta(
+    formatForeignPlayerBreakdown(player),
     player.note,
     player.statusOn ? formatShortDate(player.statusOn) : null,
   );
@@ -319,6 +326,7 @@ function ForeignPlayerRow({ player }: { player: ForeignPlayer }) {
         <span className="fa-status" data-state={`foreign-${player.status}`}>
           <i aria-hidden="true" />
           {FOREIGN_STATUS_LABEL[player.status]}
+          {deal ? <b>{deal}</b> : null}
         </span>
         {meta ? <small className="fa-player__meta">{meta}</small> : null}
       </div>

@@ -258,7 +258,12 @@ export type ForeignPlayer = {
   statusOn: string | null;
   /** 새 외국인의 직전 소속 */
   fromClub: string | null;
-  /** 계약 조건 메모 (예: "총액 120만 달러") */
+  /** 계약 금액(달러). 총액이 비면 나머지 합계를 쓴다 */
+  totalAmount: number | null;
+  signingBonus: number | null;
+  salaryAmount: number | null;
+  incentiveAmount: number | null;
+  /** 계약 조건 메모 (예: "보장 80만") */
   note: string | null;
 };
 

@@ -1,4 +1,4 @@
-import type { FreeAgent } from './baseball-api';
+import type { ForeignPlayer, FreeAgent } from './baseball-api';
 
 /** 만 원 단위 금액 → "50억", "4억 5,000만", "8,000만" */
 export function formatManwon(amount: number) {
@@ -58,4 +58,51 @@ export function formatFreeAgentBreakdown(freeAgent: FreeAgent) {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** 달러 금액 → "100만", "47만 5,000", "5,000" (단위 "달러"는 붙이지 않는다) */
+export function formatDollars(amount: number) {
+  const man = Math.floor(amount / 10000);
+  const rest = amount % 10000;
+
+  if (man && rest)
+    return `${man.toLocaleString('ko-KR')}만 ${rest.toLocaleString('ko-KR')}`;
+  if (man) return `${man.toLocaleString('ko-KR')}만`;
+  return rest.toLocaleString('ko-KR');
+}
+
+/** 외국인 총액(달러). 총액을 따로 넣지 않았으면 계약금 + 연봉 + 인센티브 합계 */
+export function getForeignPlayerTotal(player: ForeignPlayer) {
+  if (player.totalAmount != null) return player.totalAmount;
+
+  const parts = [
+    player.signingBonus,
+    player.salaryAmount,
+    player.incentiveAmount,
+  ].filter((value): value is number => value != null);
+
+  return parts.length ? parts.reduce((sum, value) => sum + value, 0) : null;
+}
+
+/** "100만 달러" / null */
+export function formatForeignPlayerDeal(player: ForeignPlayer) {
+  const total = getForeignPlayerTotal(player);
+  return total != null ? `${formatDollars(total)} 달러` : null;
+}
+
+/** "계약금 20만 · 연봉 60만 · 인센티브 20만 달러" (채운 항목만) */
+export function formatForeignPlayerBreakdown(player: ForeignPlayer) {
+  const parts = [
+    player.signingBonus != null
+      ? `계약금 ${formatDollars(player.signingBonus)}`
+      : null,
+    player.salaryAmount != null
+      ? `연봉 ${formatDollars(player.salaryAmount)}`
+      : null,
+    player.incentiveAmount != null
+      ? `인센티브 ${formatDollars(player.incentiveAmount)}`
+      : null,
+  ].filter(Boolean);
+
+  return parts.length ? `${parts.join(' · ')} 달러` : null;
 }

@@ -313,7 +313,30 @@ function parseForeignPlayerDetails(body: Record<string, unknown>) {
     throw new HttpError(400, 'INVALID_INPUT', '메모는 200자까지 쓸 수 있습니다.');
   }
 
-  return { statusOn, fromClub, note };
+  return {
+    statusOn,
+    fromClub,
+    totalAmount: parseForeignPlayerAmount(body.totalAmount),
+    signingBonus: parseForeignPlayerAmount(body.signingBonus),
+    salaryAmount: parseForeignPlayerAmount(body.salaryAmount),
+    incentiveAmount: parseForeignPlayerAmount(body.incentiveAmount),
+    note,
+  };
+}
+
+/** 외국인 계약 금액(달러). 비우면 null. 1억 달러를 넘는 값은 입력 실수로 본다. */
+function parseForeignPlayerAmount(value: unknown) {
+  if (value == null || value === '') {
+    return null;
+  }
+
+  const amount = Number(value);
+
+  if (!Number.isSafeInteger(amount) || amount < 0 || amount > 100_000_000) {
+    throw new HttpError(400, 'INVALID_INPUT', '금액은 0 이상의 달러 정수로 넣어 주세요.');
+  }
+
+  return amount;
 }
 
 function parseForeignPlayerUpdate(body: Record<string, unknown>) {

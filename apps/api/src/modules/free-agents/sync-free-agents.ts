@@ -9,8 +9,10 @@ import {
   upsertFaCompensation,
 } from './fa-compensation.repository.js';
 import {
+  getRegularSeasonEndDate,
   linkForeignPlayers,
   markForeignPlayerReleased,
+  removeInSeasonReleasedForeignPlayer,
   seedForeignPlayers,
 } from './foreign-player.repository.js';
 import {
@@ -31,11 +33,19 @@ import {
 type TeamIds = Awaited<ReturnType<typeof listTeamIdsByShortName>>;
 
 /**
- * 외국인 교체 선수는 8월 15일까지 등록해야 포스트시즌에 뛸 수 있어, 그 전에 방출된 외국인은
- * 시즌 중 교체로, 그 뒤 방출은 시즌을 마친 뒤 결별로 본다.
+ * 정규시즌 마지막 경기 다음 날부터의 방출만 스토브리그 결별로 본다. 그 전 방출은 시즌 중 교체라 명단에서 뺀다.
+ * 경기 기록이 없으면 10월 1일을 기준으로 쓴다.
  */
-function getInSeasonReleaseCutoff(seasonYear: number) {
-  return `${seasonYear}-08-16`;
+async function getInSeasonReleaseCutoff(seasonYear: number) {
+  const lastGame = await getRegularSeasonEndDate(seasonYear);
+
+  if (!lastGame) {
+    return `${seasonYear}-10-01`;
+  }
+
+  const next = new Date(`${lastGame}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
 }
 
 /** faYear 스토브리그에 걸친 두 해(올해까지만)의 한 항목을 모두 받는다 */
@@ -96,7 +106,7 @@ async function syncFaCompensations(
  * KBO 자유계약선수·웨이버 공시가 나면 결별로 바꾼다. 재계약·새 외국인은 관리자가 넣는다.
  */
 async function syncForeignPlayers(faYear: number, teamIds: TeamIds) {
-  const cutoff = getInSeasonReleaseCutoff(faYear);
+  const cutoff = await getInSeasonReleaseCutoff(faYear);
   const releases: KboTradeRow[] = [];
 
   for (const section of [KBO_TRADE_SECTIONS.release, KBO_TRADE_SECTIONS.waiver]) {
@@ -110,11 +120,23 @@ async function syncForeignPlayers(faYear: number, teamIds: TeamIds) {
   );
   const seeded = await seedForeignPlayers(faYear, inSeason);
   let released = 0;
+  let removed = 0;
 
   for (const row of releases) {
     const teamId = teamIds.get(row.teamShortName);
 
-    if (!teamId || row.date < cutoff) {
+    if (!teamId) {
+      continue;
+    }
+
+    if (row.date < cutoff) {
+      if (row.date.startsWith(`${faYear}-`)) {
+        removed += await removeInSeasonReleasedForeignPlayer({
+          seasonYear: faYear,
+          teamId,
+          playerName: row.playerName,
+        });
+      }
       continue;
     }
 
@@ -126,7 +148,12 @@ async function syncForeignPlayers(faYear: number, teamIds: TeamIds) {
     });
   }
 
-  return { seeded, released, linked: await linkForeignPlayers(faYear) };
+  return {
+    seeded,
+    released,
+    removed,
+    linked: await linkForeignPlayers(faYear),
+  };
 }
 
 /** 지금이 스토브리그면 그해, 아니면 null. 매일 동기화가 비시즌에만 FA 를 받는다. */
@@ -213,7 +240,7 @@ export async function syncKboFreeAgents(faYear: number) {
 
   syncLog(
     'kbo-free-agents',
-    `${faYear} 스토브리그 — 자격 ${qualified.length}명(신규 ${inserted}), 계약 반영 ${signed}건, 사진 연결 ${linked}명, 보상선수 ${compensations.saved}명, 외국인 새로 채움 ${foreignPlayers.seeded}명·결별 반영 ${foreignPlayers.released}명`,
+    `${faYear} 스토브리그 — 자격 ${qualified.length}명(신규 ${inserted}), 계약 반영 ${signed}건, 사진 연결 ${linked}명, 보상선수 ${compensations.saved}명, 외국인 새로 채움 ${foreignPlayers.seeded}명·결별 반영 ${foreignPlayers.released}명·시즌 중 방출 정리 ${foreignPlayers.removed}명`,
   );
 
   return {

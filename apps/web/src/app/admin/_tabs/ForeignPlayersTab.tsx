@@ -12,6 +12,11 @@ import type {
   ForeignPlayerStatus,
   Team,
 } from '@/lib/baseball-api';
+import {
+  formatDollars,
+  formatForeignPlayerBreakdown,
+  formatForeignPlayerDeal,
+} from '@/lib/fa-amount';
 import { getPlayerProfileImageSrc } from '@/lib/player-image';
 import { useTeamsQuery } from '@/lib/queries';
 import {
@@ -52,15 +57,109 @@ const STATUS_TONE = {
 
 const POSITIONS = ['투수', '포수', '내야수', '외야수', '지명타자'];
 
+type AmountKey =
+  | 'signingBonus'
+  | 'salaryAmount'
+  | 'incentiveAmount'
+  | 'totalAmount';
+
+/** 금액은 만·달러 두 칸으로 받는다. 47만 5,000달러 → { man: '47', dollar: '5000' } */
+type Dollars = { man: string; dollar: string };
+
+const AMOUNT_FIELDS: { key: Exclude<AmountKey, 'totalAmount'>; label: string }[] =
+  [
+    { key: 'signingBonus', label: '계약금' },
+    { key: 'salaryAmount', label: '연봉' },
+    { key: 'incentiveAmount', label: '인센티브' },
+  ];
+
 /** 수정·추가 폼에서 함께 쓰는 칸 */
-type DetailsForm = { statusOn: string; fromClub: string; note: string };
+type DetailsForm = {
+  statusOn: string;
+  fromClub: string;
+  note: string;
+  amounts: Record<AmountKey, Dollars>;
+};
+
+function toDollarsForm(amount: number | null): Dollars {
+  if (amount == null) return { man: '', dollar: '' };
+  const man = Math.floor(amount / 10000);
+  const dollar = amount % 10000;
+  return { man: man ? String(man) : '', dollar: dollar ? String(dollar) : '' };
+}
+
+/** 빈 칸이면 null, 숫자가 아니거나 달러 칸이 9999를 넘으면 NaN */
+function dollarsToAmount({ man, dollar }: Dollars) {
+  if (man.trim() === '' && dollar.trim() === '') return null;
+  const manValue = man.trim() === '' ? 0 : Number(man);
+  const dollarValue = dollar.trim() === '' ? 0 : Number(dollar);
+
+  if (
+    !Number.isInteger(manValue) ||
+    !Number.isInteger(dollarValue) ||
+    manValue < 0 ||
+    dollarValue < 0 ||
+    dollarValue > 9999
+  ) {
+    return Number.NaN;
+  }
+
+  return manValue * 10000 + dollarValue;
+}
+
+function emptyDetailsForm(): DetailsForm {
+  return {
+    statusOn: '',
+    fromClub: '',
+    note: '',
+    amounts: {
+      signingBonus: toDollarsForm(null),
+      salaryAmount: toDollarsForm(null),
+      incentiveAmount: toDollarsForm(null),
+      totalAmount: toDollarsForm(null),
+    },
+  };
+}
+
+function toDetailsForm(player: ForeignPlayer): DetailsForm {
+  return {
+    statusOn: player.statusOn ?? '',
+    fromClub: player.fromClub ?? '',
+    note: player.note ?? '',
+    amounts: {
+      signingBonus: toDollarsForm(player.signingBonus),
+      salaryAmount: toDollarsForm(player.salaryAmount),
+      incentiveAmount: toDollarsForm(player.incentiveAmount),
+      totalAmount: toDollarsForm(player.totalAmount),
+    },
+  };
+}
 
 function toDetailsInput(form: DetailsForm) {
   return {
     statusOn: form.statusOn || null,
     fromClub: form.fromClub.trim() || null,
+    totalAmount: dollarsToAmount(form.amounts.totalAmount),
+    signingBonus: dollarsToAmount(form.amounts.signingBonus),
+    salaryAmount: dollarsToAmount(form.amounts.salaryAmount),
+    incentiveAmount: dollarsToAmount(form.amounts.incentiveAmount),
     note: form.note.trim() || null,
   };
+}
+
+/** 금액 칸에 잘못된 값이 있으면 안내 문구 */
+function amountError(form: DetailsForm) {
+  const input = toDetailsInput(form);
+  const amounts = [
+    input.totalAmount,
+    input.signingBonus,
+    input.salaryAmount,
+    input.incentiveAmount,
+  ];
+
+  return amounts.some((value) => value != null && Number.isNaN(value))
+    ? '금액은 만·달러 칸에 0 이상의 정수로 넣어 주세요. 달러 칸은 9999까지입니다. 예: 47만 5,000달러 → 47만 5000'
+    : '';
 }
 
 export function ForeignPlayersTab() {
@@ -115,8 +214,8 @@ export function ForeignPlayersTab() {
             </button>
           ) : null
         }
-        description="지난 시즌 뛴 외국인(아시아쿼터 포함)은 KBO 출전 기록으로 채우고, 자유계약선수 공시가 나면 결별로 바뀝니다. 재계약과 새 외국인은 여기서 넣습니다."
-        title="외국인"
+        description="지난 시즌 뛴 외국인(아시아쿼터 포함)은 KBO 출전 기록으로 채우고, 시즌이 끝난 뒤 자유계약선수 공시가 나면 결별로 바뀝니다. 시즌 중 방출된 선수는 넣지 않습니다. 재계약·새 외국인과 계약 금액(달러)은 여기서 넣습니다."
+        title="외국인 FA"
       />
       <Toolbar>
         {data?.years.length ? (
@@ -176,7 +275,7 @@ export function ForeignPlayersTab() {
                 <th scope="col">선수</th>
                 <th scope="col">팀</th>
                 <th scope="col">상태</th>
-                <th scope="col">메모</th>
+                <th scope="col">계약</th>
                 <th className="is-actions" scope="col">
                   <span className="sr-only">수정</span>
                 </th>
@@ -218,12 +317,7 @@ export function ForeignPlayersTab() {
                       {player.statusOn ? <small>{player.statusOn}</small> : null}
                     </span>
                   </td>
-                  <td
-                    className={player.note ? undefined : 'is-empty'}
-                    data-label="메모"
-                  >
-                    {player.note ?? <span className="admin-muted">-</span>}
-                  </td>
+                  <ContractCell player={player} />
                   <td className="is-actions">
                     <button
                       aria-label={`${player.playerName} 수정`}
@@ -259,7 +353,136 @@ export function ForeignPlayersTab() {
   );
 }
 
-/** 발표일 · 직전 소속 · 메모 칸 */
+/** 목록의 계약 칸: "100만 달러" + 세부 항목 · 메모 */
+function ContractCell({ player }: { player: ForeignPlayer }) {
+  const deal = formatForeignPlayerDeal(player);
+  const detail = [formatForeignPlayerBreakdown(player), player.note]
+    .filter(Boolean)
+    .join(' · ');
+
+  if (!deal && !detail) {
+    return (
+      <td className="is-empty" data-label="계약">
+        <span className="admin-muted">-</span>
+      </td>
+    );
+  }
+
+  return (
+    <td data-label="계약">
+      <span className="admin-fa-deal">
+        {deal ? <strong>{deal}</strong> : null}
+        {detail ? <small>{detail}</small> : null}
+      </span>
+    </td>
+  );
+}
+
+/** 만 · 달러 두 칸 입력 */
+function DollarsInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: Dollars;
+  onChange: (value: Dollars) => void;
+  placeholder?: Dollars;
+}) {
+  return (
+    <span className="fa-editor__money-inputs">
+      <span className="fa-editor__unit">
+        <input
+          aria-label={`${label} 만 달러`}
+          className="admin-input admin-input--num"
+          inputMode="numeric"
+          min={0}
+          onChange={(event) => onChange({ ...value, man: event.target.value })}
+          placeholder={placeholder?.man || '0'}
+          step={1}
+          type="number"
+          value={value.man}
+        />
+        <i aria-hidden="true">만</i>
+      </span>
+      <span className="fa-editor__unit is-man">
+        <input
+          aria-label={`${label} 달러`}
+          className="admin-input admin-input--num"
+          inputMode="numeric"
+          max={9999}
+          min={0}
+          onChange={(event) =>
+            onChange({ ...value, dollar: event.target.value })
+          }
+          placeholder={placeholder?.dollar || '0'}
+          step={1}
+          type="number"
+          value={value.dollar}
+        />
+        <i aria-hidden="true">달러</i>
+      </span>
+    </span>
+  );
+}
+
+/** 계약금 · 연봉 · 인센티브 · 총액 (달러) */
+function AmountFields({
+  form,
+  onChange,
+}: {
+  form: DetailsForm;
+  onChange: (form: DetailsForm) => void;
+}) {
+  const update = (key: AmountKey, value: Dollars) =>
+    onChange({ ...form, amounts: { ...form.amounts, [key]: value } });
+  const parts = AMOUNT_FIELDS.map((field) =>
+    dollarsToAmount(form.amounts[field.key]),
+  ).filter((value): value is number => value != null && !Number.isNaN(value));
+  const partsSum = parts.length
+    ? parts.reduce((sum, value) => sum + value, 0)
+    : null;
+  const total = dollarsToAmount(form.amounts.totalAmount);
+
+  return (
+    <section className="fa-editor__section">
+      <h3>
+        계약 금액 <small>달러 기준 · 47만 5,000달러 → 47만 5000</small>
+      </h3>
+      <div className="fa-editor__money">
+        {AMOUNT_FIELDS.map((field) => (
+          <div className="fa-editor__money-row" key={field.key}>
+            <span>{field.label}</span>
+            <DollarsInput
+              label={field.label}
+              onChange={(value) => update(field.key, value)}
+              value={form.amounts[field.key]}
+            />
+          </div>
+        ))}
+        <div className="fa-editor__money-row is-total">
+          <span>총액</span>
+          <DollarsInput
+            label="총액"
+            onChange={(value) => update('totalAmount', value)}
+            placeholder={partsSum ? toDollarsForm(partsSum) : undefined}
+            value={form.amounts.totalAmount}
+          />
+        </div>
+        <p className="fa-editor__hint">
+          {total != null
+            ? '발표된 총액을 그대로 씁니다.'
+            : partsSum
+              ? `총액을 비우면 세 항목 합계 ${formatDollars(partsSum)} 달러로 보여요.`
+              : '발표된 항목만 채우면 됩니다.'}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** 발표일 · 직전 소속 · 금액 · 메모 칸 */
 function DetailsFields({
   form,
   showsFromClub,
@@ -299,14 +522,15 @@ function DetailsFields({
           </label>
         ) : null}
       </div>
+      <AmountFields form={form} onChange={onChange} />
       <label className="admin-field">
-        <span>계약 조건 메모 (선택)</span>
+        <span>메모 (선택)</span>
         <input
           autoComplete="off"
           className="admin-input"
           maxLength={200}
           onChange={(event) => onChange({ ...form, note: event.target.value })}
-          placeholder="예: 총액 120만 달러(보장 100만)"
+          placeholder="예: 보장 80만 · 옵션 2년"
           value={form.note}
         />
       </label>
@@ -325,11 +549,7 @@ function ForeignPlayerEditor({
   const invalidate = useInvalidateAdmin();
   const { confirm, notify, notifyError } = useAdminFeedback();
   const [status, setStatus] = useState<ForeignPlayerStatus>(player.status);
-  const [form, setForm] = useState<DetailsForm>({
-    statusOn: player.statusOn ?? '',
-    fromClub: player.fromClub ?? '',
-    note: player.note ?? '',
-  });
+  const [form, setForm] = useState<DetailsForm>(() => toDetailsForm(player));
   const [formError, setFormError] = useState('');
   const isNew = player.status === 'new';
 
@@ -362,14 +582,15 @@ function ForeignPlayerEditor({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFormError('');
-    saveMutation.mutate();
+    const error = amountError(form);
+    setFormError(error);
+    if (!error) saveMutation.mutate();
   }
 
   return (
     <AdminDialog
       dismissOnBackdrop={false}
-      eyebrow="외국인 선수"
+      eyebrow="외국인 FA"
       footer={
         <>
           <button
@@ -491,11 +712,7 @@ function ForeignPlayerCreator({
   const [teamId, setTeamId] = useState(teams[0] ? String(teams[0].id) : '');
   const [playerName, setPlayerName] = useState('');
   const [position, setPosition] = useState(POSITIONS[0]);
-  const [form, setForm] = useState<DetailsForm>({
-    statusOn: '',
-    fromClub: '',
-    note: '',
-  });
+  const [form, setForm] = useState<DetailsForm>(emptyDetailsForm);
   const [formError, setFormError] = useState('');
 
   const createMutation = useMutation({
@@ -529,8 +746,9 @@ function ForeignPlayerCreator({
       return;
     }
 
-    setFormError('');
-    createMutation.mutate();
+    const error = amountError(form);
+    setFormError(error);
+    if (!error) createMutation.mutate();
   }
 
   return (
