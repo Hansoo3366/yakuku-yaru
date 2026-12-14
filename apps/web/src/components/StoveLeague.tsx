@@ -19,10 +19,11 @@ import type {
 } from '@/lib/baseball-api';
 import { formatKoreanMonthDay } from '@/lib/date-format';
 import {
-  formatForeignPlayerBreakdown,
   formatForeignPlayerDeal,
-  formatFreeAgentBreakdown,
   formatFreeAgentDeal,
+  getForeignPlayerTermParts,
+  getFreeAgentTermParts,
+  type TermPart,
 } from '@/lib/fa-amount';
 import { formatKboChampionshipLabel } from '@/lib/kbo-championship-history';
 import { getPlayerProfileImageSrc } from '@/lib/player-image';
@@ -186,6 +187,37 @@ function joinMeta(...parts: (string | null | undefined)[]) {
   return text || null;
 }
 
+/** 상태 옆에 붙는 발표·계약일 */
+function StatusDate({ date }: { date: string | null }) {
+  return date ? (
+    <time className="fa-status__date" dateTime={date}>
+      {formatShortDate(date)}
+    </time>
+  ) : null;
+}
+
+/**
+ * 계약 조건 상자. 항목마다 줄바꿈되지 않게 나눠, 글이 많아져도 이름·상태 줄과 구분된다.
+ * value 가 없는 항목(메모)은 글만 보인다.
+ */
+function TermsBox({ parts }: { parts: TermPart[] }) {
+  if (!parts.length) return null;
+
+  return (
+    <span className="fa-player__terms">
+      {parts.map((part) => (
+        <span
+          data-full={part.label === '前' ? '' : undefined}
+          key={`${part.label}-${part.value}`}
+        >
+          {part.label ? <em>{part.label}</em> : null}
+          {part.value}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** 미계약 / 잔류 / 이적 → 팀. 글자 배지 대신 점으로 상태를 보인다. */
 function FreeAgentStatus({ freeAgent }: { freeAgent: FreeAgent }) {
   const deal = formatFreeAgentDeal(freeAgent);
@@ -205,6 +237,7 @@ function FreeAgentStatus({ freeAgent }: { freeAgent: FreeAgent }) {
     <span className="fa-status" data-state={stayed ? 'stayed' : 'moved'}>
       <i aria-hidden="true" />
       {stayed ? '잔류' : `${freeAgent.newTeam.shortName} 이적`}
+      <StatusDate date={freeAgent.signedOn} />
       {deal ? <b>{deal}</b> : null}
     </span>
   );
@@ -223,11 +256,6 @@ function FreeAgentRow({
   freeAgent: FreeAgent;
   onOpen: (freeAgent: FreeAgent) => void;
 }) {
-  const meta = joinMeta(
-    formatFreeAgentBreakdown(freeAgent),
-    freeAgent.signedOn ? formatShortDate(freeAgent.signedOn) : null,
-  );
-
   return (
     <li>
       <button
@@ -245,7 +273,7 @@ function FreeAgentRow({
           <small>{freeAgent.position}</small>
         </span>
         <FreeAgentStatus freeAgent={freeAgent} />
-        {meta ? <small className="fa-player__meta">{meta}</small> : null}
+        <TermsBox parts={getFreeAgentTermParts(freeAgent)} />
       </button>
       {compensation ? (
         <p className="fa-player__compensation">
@@ -276,10 +304,8 @@ function CompensationRow({ compensation }: { compensation: FaCompensation }) {
         <span className="fa-status" data-state="incoming">
           <i aria-hidden="true" />
           {compensation.fromTeam.shortName}에서 보상선수
+          <StatusDate date={compensation.movedOn} />
         </span>
-        <small className="fa-player__meta">
-          {formatShortDate(compensation.movedOn)}
-        </small>
       </div>
     </li>
   );
@@ -301,11 +327,11 @@ const FOREIGN_STATUS_ORDER: ForeignPlayerStatus[] = [
 
 function ForeignPlayerRow({ player }: { player: ForeignPlayer }) {
   const deal = formatForeignPlayerDeal(player);
-  const meta = joinMeta(
-    formatForeignPlayerBreakdown(player),
-    player.note,
-    player.statusOn ? formatShortDate(player.statusOn) : null,
-  );
+  const terms: TermPart[] = [
+    ...(player.fromClub ? [{ label: '前', value: player.fromClub }] : []),
+    ...getForeignPlayerTermParts(player),
+    ...(player.note ? [{ label: '', value: player.note }] : []),
+  ];
 
   return (
     <li>
@@ -316,19 +342,15 @@ function ForeignPlayerRow({ player }: { player: ForeignPlayer }) {
         />
         <span className="fa-player__who">
           <strong>{player.playerName}</strong>
-          <small>
-            {joinMeta(
-              player.position,
-              player.fromClub ? `前 ${player.fromClub}` : null,
-            )}
-          </small>
+          <small>{player.position}</small>
         </span>
         <span className="fa-status" data-state={`foreign-${player.status}`}>
           <i aria-hidden="true" />
           {FOREIGN_STATUS_LABEL[player.status]}
+          <StatusDate date={player.statusOn} />
           {deal ? <b>{deal}</b> : null}
         </span>
-        {meta ? <small className="fa-player__meta">{meta}</small> : null}
+        <TermsBox parts={terms} />
       </div>
     </li>
   );

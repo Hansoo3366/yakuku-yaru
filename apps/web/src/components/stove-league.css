@@ -515,17 +515,51 @@ button.fa-player:hover .fa-player__who strong {
   background: var(--color-ticket-gold);
 }
 
-/* 조건 내역 · 계약일: 이름·상태 아래 한 줄. 길어지면 줄바꿈되고 옆 칸을 밀지 않는다. */
-.fa-player__meta {
-  color: var(--color-muted);
+/* 상태 옆 발표·계약일 */
+.fa-status__date {
+  color: var(--color-muted-soft);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  grid-column: 2 / -1;
-  min-width: 0;
+  font-weight: 400;
 }
 
-.fa-player:has(.fa-player__meta) .fa-photo {
-  grid-row: span 2;
+/*
+ * 계약 조건 상자: 이름·상태 아래 회색 상자. 항목 단위로만 줄바꿈해 숫자가 중간에 끊기지 않고,
+ * 글이 많아져도 선수 줄과 조건이 섞여 보이지 않는다.
+ */
+.fa-player__terms {
+  background: var(--color-surface-soft);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  gap: 2px 8px;
+  grid-column: 2 / -1;
+  margin-top: 4px;
+  min-width: 0;
+  padding: 4px 8px;
+}
+
+.fa-player__terms > span {
+  white-space: nowrap;
+}
+
+/* 직전 소속은 길어서 한 줄을 따로 쓴다 */
+.fa-player__terms > span[data-full] {
+  flex-basis: 100%;
+  white-space: normal;
+}
+
+.fa-player__terms em {
+  color: var(--color-muted);
+  font-style: normal;
+  margin-right: 3px;
+}
+
+.fa-player:has(.fa-player__terms) .fa-photo {
+  align-self: start;
 }
 
 /* 기록 팝업이 없는 줄(외국인·보상선수) */

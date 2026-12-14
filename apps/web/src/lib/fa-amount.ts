@@ -106,3 +106,38 @@ export function formatForeignPlayerBreakdown(player: ForeignPlayer) {
 
   return parts.length ? `${parts.join(' · ')} 달러` : null;
 }
+
+/** 팀 카드 조건 상자에 나눠 보일 항목. label 은 흐리게, value 는 진하게 */
+export type TermPart = { label: string; value: string };
+
+/** FA: 계약금 · 연봉 · 옵션 (채운 항목만) */
+export function getFreeAgentTermParts(freeAgent: FreeAgent): TermPart[] {
+  const parts: (TermPart | null)[] = [
+    freeAgent.signingBonus != null
+      ? { label: '계약금', value: formatManwon(freeAgent.signingBonus) }
+      : null,
+    freeAgent.salaryAmount != null
+      ? { label: '연봉', value: formatManwon(freeAgent.salaryAmount) }
+      : null,
+    freeAgent.incentiveAmount != null
+      ? { label: '옵션', value: formatManwon(freeAgent.incentiveAmount) }
+      : null,
+  ];
+  return parts.filter((part): part is TermPart => part != null);
+}
+
+/** 외국인: 계약금 · 연봉 · 인센 (달러는 총액에만 붙인다) */
+export function getForeignPlayerTermParts(player: ForeignPlayer): TermPart[] {
+  const parts: (TermPart | null)[] = [
+    player.signingBonus != null
+      ? { label: '계약금', value: formatDollars(player.signingBonus) }
+      : null,
+    player.salaryAmount != null
+      ? { label: '연봉', value: formatDollars(player.salaryAmount) }
+      : null,
+    player.incentiveAmount != null
+      ? { label: '인센', value: formatDollars(player.incentiveAmount) }
+      : null,
+  ];
+  return parts.filter((part): part is TermPart => part != null);
+}
