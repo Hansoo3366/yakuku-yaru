@@ -14,19 +14,20 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait',
     icons: [
       {
-        src: '/icons/icon-192.png?v=3',
+        src: '/icons/icon-192.png?v=4',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icon.png?v=3',
+        src: '/icon.png?v=4',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icon.png?v=3',
+        // 안드로이드가 원·둥근 사각형으로 잘라도 글자가 남도록 여백을 둔 버전
+        src: '/icons/icon-maskable-512.png?v=4',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',

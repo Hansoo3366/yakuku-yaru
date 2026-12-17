@@ -238,7 +238,7 @@ function buildGameJsonLd(game: Game, extras: GameExtras) {
     startDate: toKstIsoString(game.gameDate),
     endDate,
     url,
-    image: [getAbsoluteUrl('/main_kv.jpg')],
+    image: [getAbsoluteUrl('/og-image.jpg')],
     eventStatus: toEventStatus(game.status),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: buildStadiumPlace(game.stadium),
@@ -327,7 +327,7 @@ export async function generateMetadata({
       locale: 'ko_KR',
       images: [
         {
-          url: getAbsoluteUrl('/main_kv.jpg'),
+          url: getAbsoluteUrl('/og-image.jpg'),
           width: 1200,
           height: 630,
           alt: `${game.awayTeam.shortName} vs ${game.homeTeam.shortName} KBO 경기`,
@@ -338,7 +338,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title,
       description,
-      images: [getAbsoluteUrl('/main_kv.jpg')],
+      images: [getAbsoluteUrl('/og-image.jpg')],
     },
   };
 }

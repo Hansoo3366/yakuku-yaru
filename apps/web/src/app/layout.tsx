@@ -296,7 +296,7 @@ export const metadata: Metadata = {
       'KBO 경기 일정과 프로야구 일정표, 팀 순위, 시즌 예상 순위, 가을야구 확률, 포스트시즌 예측, 직관 기록과 응원가를 함께 확인하세요.',
     images: [
       {
-        url: getAbsoluteUrl('/main_kv.jpg'),
+        url: getAbsoluteUrl('/og-image.jpg'),
         width: 1200,
         height: 630,
         alt: '야크크 야르 KBO 직관 기록 서비스',
@@ -308,7 +308,7 @@ export const metadata: Metadata = {
     title: '야크크 야르 - KBO 일정·시즌 예상 순위·가을야구 확률',
     description:
       'KBO 일정, 프로야구 일정표, 야구 캘린더, 시즌 예상 순위, 가을야구 확률과 직관 기록을 함께 확인하세요.',
-    images: [getAbsoluteUrl('/main_kv.jpg')],
+    images: [getAbsoluteUrl('/og-image.jpg')],
   },
   appleWebApp: {
     capable: true,
@@ -317,11 +317,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.ico?v=2', sizes: 'any' },
-      { url: '/icon.png?v=3', type: 'image/png', sizes: '512x512' },
+      { url: '/favicon.ico?v=3', sizes: 'any' },
+      { url: '/icon.png?v=4', type: 'image/png', sizes: '512x512' },
     ],
-    apple: '/apple-icon.png?v=3',
-    shortcut: '/favicon.ico?v=2',
+    apple: '/apple-icon.png?v=4',
+    shortcut: '/favicon.ico?v=3',
   },
   manifest: '/manifest.webmanifest',
 };
