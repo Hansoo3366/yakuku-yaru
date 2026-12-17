@@ -79,13 +79,13 @@ export function AppHeader() {
     <header className="site-header">
       <div className="site-header-inner">
         <Link className="brand-link" href="/">
-          <span className="brand-mark" aria-hidden="true">
-            <img alt="" src="/icons/main_icon.png" />
-          </span>
-          <span className="brand-text">
-            <strong>야크크 야르~</strong>
-            <small>섹시야구</small>
-          </span>
+          <img
+            alt="야크크 야르~ 섹시야구"
+            className="brand-logo"
+            height={44}
+            src="/icons/brand-logo.webp"
+            width={188}
+          />
         </Link>
 
         <nav className="site-nav" aria-label="상단 메뉴">

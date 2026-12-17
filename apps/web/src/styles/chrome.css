@@ -61,6 +61,13 @@ body.presentation-mode .site-footer {
   width: 100%;
 }
 
+/* 그림 로고(공·배트·글자 한 장). 흰 테두리가 있어 어떤 팀 컬러 헤더 위에서도 보인다. */
+.brand-logo {
+  display: block;
+  height: 44px;
+  width: auto;
+}
+
 .brand-text {
   display: grid;
   gap: 1px;
