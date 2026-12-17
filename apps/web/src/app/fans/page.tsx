@@ -12,6 +12,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import { getAuthorProfileImageSrc } from '@/lib/profile-image';
 import { normalizeTeamColor } from '@/lib/team-color';
 import { useFansQuery, useTeamsQuery } from '@/lib/queries';
+import { FanBioPreview } from './FanBioPreview';
 import styles from './fans.module.css';
 
 const LOADING_ITEMS = Array.from({ length: 6 }, (_, index) => index);
@@ -185,6 +186,7 @@ export default function FansPage() {
                 userId={fan.id}
               />
             </div>
+            {fan.bio ? <FanBioPreview bio={fan.bio} /> : null}
             <div className={styles.cardStats}>
               <div>
                 <span>시즌 직관</span>
