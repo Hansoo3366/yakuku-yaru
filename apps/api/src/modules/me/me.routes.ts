@@ -4,7 +4,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { rateLimit } from '../../middleware/rate-limit.js';
 import { env } from '../../config/env.js';
 import { HttpError } from '../../utils/http-error.js';
-import { validateNickname } from '../../utils/user-input.js';
+import { validateBio, validateNickname } from '../../utils/user-input.js';
 import {
   assertUploadedImageFile,
   assertUserUploadQuota,
@@ -16,6 +16,7 @@ import {
   findUserByNickname,
   findUserById,
   toPublicUser,
+  updateUserBio,
   updateUserFavoriteTeam,
   updateUserNickname,
   updateUserProfileImage,
@@ -116,6 +117,38 @@ meRouter.patch(
       }
 
       const user = await updateUserNickname(userId, normalizedNickname);
+
+      if (!user) {
+        throw new HttpError(
+          404,
+          'USER_NOT_FOUND',
+          '사용자를 찾을 수 없습니다.',
+        );
+      }
+
+      res.json({
+        user: toPublicUser(user),
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+meRouter.patch(
+  '/bio',
+  authenticate,
+  profileUpdateRateLimit,
+  async (req, res, next) => {
+    try {
+      const { bio } = req.body as { bio?: unknown };
+
+      if (bio !== null && bio !== undefined && typeof bio !== 'string') {
+        throw new HttpError(400, 'INVALID_INPUT', '자기소개를 글자로 입력해주세요.');
+      }
+
+      const normalizedBio = typeof bio === 'string' ? validateBio(bio) : '';
+      const user = await updateUserBio(req.user?.id ?? 0, normalizedBio || null);
 
       if (!user) {
         throw new HttpError(

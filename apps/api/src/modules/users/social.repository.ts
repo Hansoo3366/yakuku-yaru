@@ -4,6 +4,7 @@ import { db } from '../../config/database.js';
 type FanSummaryRow = RowDataPacket & {
   id: number;
   nickname: string;
+  bio: string | null;
   role: string;
   profile_image_url: string | null;
   favorite_team_id: number | null;
@@ -23,6 +24,7 @@ type FanSummaryRow = RowDataPacket & {
 export type FanSummary = {
   id: number;
   nickname: string;
+  bio: string | null;
   role: string;
   profileImageUrl: string | null;
   favoriteTeam: {
@@ -46,6 +48,7 @@ function toFanSummary(row: FanSummaryRow, viewerUserId: number | null): FanSumma
   return {
     id: Number(row.id),
     nickname: row.nickname,
+    bio: row.bio ?? null,
     role: row.role,
     profileImageUrl: row.profile_image_url,
     favoriteTeam:
@@ -80,6 +83,7 @@ const summarySelectForIds = `
   SELECT
     u.id,
     u.nickname,
+    u.bio,
     u.role,
     u.profile_image_url,
     t.id AS favorite_team_id,

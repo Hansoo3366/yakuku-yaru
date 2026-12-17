@@ -1157,3 +1157,70 @@
     padding: 22px 0;
   }
 }
+
+/* 자기소개: 남색 상단 영역 안에서 닉네임 바로 아래 */
+.profile-bio-row {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-top: 8px;
+}
+
+.app-shell--profile .profile-hero-top p.profile-bio {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 40ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+.profile-bio-edit-btn {
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  padding: 2px 0;
+}
+
+.profile-bio-edit-btn:hover {
+  color: #ffffff;
+}
+
+/* 입력 중에는 이름 영역이 남는 폭을 다 쓰게 해서 입력칸이 글자 폭만큼 쪼그라들지 않게 한다. */
+.profile-identity:has(.profile-bio-edit) {
+  flex: 1;
+}
+
+.profile-bio-edit {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: 8px;
+  max-width: 360px;
+  width: 100%;
+}
+
+.profile-bio-input {
+  background: rgba(255, 255, 255, 0.95);
+  background: light-dark(rgba(255, 255, 255, 0.95), rgba(23, 27, 33, 0.95));
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 84px;
+  resize: vertical;
+}
+
+.profile-bio-edit-foot {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.app-shell--profile .profile-hero-top .profile-bio-count {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

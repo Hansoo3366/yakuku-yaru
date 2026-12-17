@@ -14,7 +14,9 @@ import {
 } from 'react';
 import { ApiError } from '@/lib/api';
 import {
+  BIO_MAX_LENGTH,
   PROFILE_PHOTO_ACCEPT,
+  updateBio,
   updateNickname,
   uploadProfilePhoto,
 } from '@/lib/auth-api';
@@ -77,6 +79,9 @@ export default function MyPage() {
   const [isEditingNickname, setIsEditingNickname] = useState(false);
   const [nicknameDraft, setNicknameDraft] = useState('');
   const [isSavingNickname, setIsSavingNickname] = useState(false);
+  const [isEditingBio, setIsEditingBio] = useState(false);
+  const [bioDraft, setBioDraft] = useState('');
+  const [isSavingBio, setIsSavingBio] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [activeStatFilter, setActiveStatFilter] =
     useState<StatFilterKey>('overall');
@@ -244,6 +249,31 @@ export default function MyPage() {
     }
   }
 
+  async function handleBioSave() {
+    if (isSavingBio) return;
+    if (!token) {
+      router.replace('/');
+      return;
+    }
+
+    setIsSavingBio(true);
+    try {
+      const response = await updateBio(bioDraft, token);
+      setStoredUser(response.user);
+      queryClient.setQueryData(queryKeys.me(token), { user: response.user });
+      setIsEditingBio(false);
+      setStatusMessage(
+        response.user.bio ? '자기소개를 저장했어요.' : '자기소개를 지웠어요.',
+      );
+    } catch (error) {
+      setStatusMessage(
+        error instanceof ApiError ? error.message : '자기소개 저장에 실패했어요.',
+      );
+    } finally {
+      setIsSavingBio(false);
+    }
+  }
+
   async function handleProfilePhotoChange(file: File | undefined) {
     if (!file) return;
     if (isUploadingPhoto) return;
@@ -361,6 +391,56 @@ export default function MyPage() {
                         fill="currentColor"
                       />
                     </svg>
+                  </button>
+                </div>
+              )}
+              {isEditingBio ? (
+                <div className="profile-bio-edit">
+                  <textarea
+                    aria-label="자기소개"
+                    className="form-input profile-bio-input"
+                    maxLength={BIO_MAX_LENGTH}
+                    name="bio"
+                    onChange={(event) => setBioDraft(event.target.value)}
+                    placeholder="예: 잠실 1루 단골, 올해 목표는 직관 승률 5할"
+                    rows={3}
+                    value={bioDraft}
+                  />
+                  <div className="profile-bio-edit-foot">
+                    <span className="profile-bio-count">
+                      {bioDraft.length}/{BIO_MAX_LENGTH}
+                    </span>
+                    <div className="profile-nickname-edit-actions">
+                      <button
+                        className="btn btn-primary btn-sm"
+                        disabled={isSavingBio}
+                        onClick={handleBioSave}
+                        type="button"
+                      >
+                        저장
+                      </button>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setIsEditingBio(false)}
+                        type="button"
+                      >
+                        취소
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="profile-bio-row">
+                  {user?.bio ? <p className="profile-bio">{user.bio}</p> : null}
+                  <button
+                    className="profile-bio-edit-btn"
+                    onClick={() => {
+                      setBioDraft(user?.bio ?? '');
+                      setIsEditingBio(true);
+                    }}
+                    type="button"
+                  >
+                    {user?.bio ? '자기소개 수정' : '+ 자기소개 쓰기'}
                   </button>
                 </div>
               )}

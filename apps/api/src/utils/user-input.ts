@@ -5,6 +5,7 @@ export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 export const NICKNAME_MIN_LENGTH = 2;
 export const NICKNAME_MAX_LENGTH = 20;
+export const BIO_MAX_LENGTH = 100;
 export const POST_TITLE_MAX_LENGTH = 200;
 export const POST_CONTENT_MAX_LENGTH = 10000;
 export const COMMENT_CONTENT_MAX_LENGTH = 2000;
@@ -118,6 +119,11 @@ export function validateAttendanceMemo(memo: string) {
 
 export function validateStadiumNoteField(value: string) {
   return normalizeBoardText(value, STADIUM_NOTE_FIELD_MAX_LENGTH);
+}
+
+/** 자기소개. 줄바꿈은 두 줄 연속까지만 남기고, 비우면 빈 문자열을 돌려준다. */
+export function validateBio(bio: string) {
+  return normalizeBoardText(bio, BIO_MAX_LENGTH).replace(/\n{3,}/g, '\n\n');
 }
 
 export function validateEmail(email: string) {

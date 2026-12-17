@@ -388,6 +388,17 @@
   margin-top: 5px;
 }
 
+.profileIdentity .profileBio {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 10px;
+  max-width: 40ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
 .profileActions {
   align-content: end;
   display: grid;

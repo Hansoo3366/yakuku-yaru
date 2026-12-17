@@ -49,6 +49,7 @@ export type PublicUser = {
   email: string;
   nickname: string;
   profileImageUrl: string | null;
+  bio: string | null;
   role: string;
   favoriteTeamId: number | null;
   favoriteTeamShortName: string | null;

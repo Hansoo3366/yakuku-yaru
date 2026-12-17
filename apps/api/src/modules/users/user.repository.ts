@@ -8,6 +8,7 @@ export type UserRow = RowDataPacket & {
   session_version: number;
   nickname: string;
   profile_image_url: string | null;
+  bio: string | null;
   role: string;
   favorite_team_id: number | null;
   favorite_team_short_name?: string | null;
@@ -21,6 +22,7 @@ export type PublicUser = {
   email: string;
   nickname: string;
   profileImageUrl: string | null;
+  bio: string | null;
   role: string;
   favoriteTeamId: number | null;
   favoriteTeamShortName: string | null;
@@ -53,6 +55,7 @@ export function toPublicUser(user: UserRow): PublicUser {
     email: user.email,
     nickname: user.nickname,
     profileImageUrl: user.profile_image_url,
+    bio: user.bio ?? null,
     role: user.role,
     favoriteTeamId:
       user.favorite_team_id != null ? Number(user.favorite_team_id) : null,
@@ -62,7 +65,7 @@ export function toPublicUser(user: UserRow): PublicUser {
 }
 
 const userSelectColumns =
-  'id, email, password_hash, session_version, nickname, profile_image_url, role, favorite_team_id, email_verified_at, created_at, updated_at';
+  'id, email, password_hash, session_version, nickname, profile_image_url, bio, role, favorite_team_id, email_verified_at, created_at, updated_at';
 
 export async function findUserByEmail(email: string) {
   const [rows] = await db.query<UserRow[]>(
@@ -85,6 +88,7 @@ export async function findUserById(id: number) {
        u.session_version,
        u.nickname,
        u.profile_image_url,
+       u.bio,
        u.role,
        u.favorite_team_id,
        u.email_verified_at,
@@ -213,6 +217,17 @@ export async function updateUserNickname(userId: number, nickname: string) {
      SET nickname = ?
      WHERE id = ?`,
     [nickname, userId],
+  );
+
+  return findUserById(userId);
+}
+
+export async function updateUserBio(userId: number, bio: string | null) {
+  await db.execute(
+    `UPDATE users
+     SET bio = ?
+     WHERE id = ?`,
+    [bio, userId],
   );
 
   return findUserById(userId);

@@ -87,6 +87,7 @@ export default function FanProfilePage() {
                 : '응원팀을 고르는 중인 야구팬'}
               {fan.stats.title ? ` · ${fan.stats.title}` : ''}
             </p>
+            {fan.bio ? <p className={styles.profileBio}>{fan.bio}</p> : null}
           </div>
         </div>
 

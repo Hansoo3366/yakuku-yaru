@@ -1116,6 +1116,15 @@ async function addFreeAgentOptionYears() {
 }
 
 /** 외국인 계약 금액. 외국인 계약은 달러로 발표하므로 달러 단위로 저장한다. */
+/** 프로필 자기소개. 공개 프로필에 보이는 100자 이내 한마디. */
+async function addUserBio() {
+  if (!(await columnExists('users', 'bio'))) {
+    await db.execute(
+      'ALTER TABLE users ADD COLUMN bio VARCHAR(100) NULL AFTER profile_image_url',
+    );
+  }
+}
+
 async function addForeignPlayerAmounts() {
   for (const column of [
     'total_amount',
@@ -1216,6 +1225,7 @@ const MIGRATIONS: readonly Migration[] = [
     up: addForeignPlayersAndFaCompensations,
   },
   { id: '0010_foreign_player_amounts', up: addForeignPlayerAmounts },
+  { id: '0011_user_bio', up: addUserBio },
 ];
 
 const MIGRATION_LOCK_NAME = 'yakuku_yaru_migrations';

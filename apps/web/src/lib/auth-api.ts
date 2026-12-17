@@ -118,6 +118,16 @@ export function updateNickname(nickname: string, token: string) {
   });
 }
 
+export const BIO_MAX_LENGTH = 100;
+
+export function updateBio(bio: string, token: string) {
+  return request<{ user: PublicUser }>('/users/me/bio', {
+    method: 'PATCH',
+    body: { bio },
+    token,
+  });
+}
+
 export const PROFILE_PHOTO_ACCEPT =
   'image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/gif';
 const PROFILE_PHOTO_MAX_BYTES = 1024 * 1024;
