@@ -73,6 +73,9 @@ server {
     proxy_read_timeout 60s;
     proxy_send_timeout 120s;
     proxy_pass http://yakuku_api;
+
+    # API 컨테이너를 다시 띄우는 동안에는 HTML 대신 JSON 503 으로 답한다.
+    error_page 502 503 504 =503 @api_unavailable;
   }
 
   location /uploads/ {
@@ -110,5 +113,25 @@ server {
     proxy_connect_timeout 3s;
     proxy_read_timeout 60s;
     proxy_pass http://yakuku_web;
+
+    # 배포 중 web 컨테이너가 내려가 있으면 nginx 가 만든 502/504 대신 안내 페이지를 보여 준다.
+    # proxy_intercept_errors 는 켜지 않아서, 앱이 직접 돌려준 오류 페이지는 그대로 나간다.
+    error_page 502 503 504 =503 @maintenance;
+  }
+
+  location @api_unavailable {
+    default_type application/json;
+    add_header Cache-Control "no-store" always;
+    add_header Retry-After "15" always;
+    return 503 '{"code":"SERVICE_UNAVAILABLE","message":"잠시 업데이트 중이에요. 조금 뒤에 다시 시도해 주세요."}';
+  }
+
+  location @maintenance {
+    root /usr/share/nginx/maintenance;
+    default_type text/html;
+    charset utf-8;
+    add_header Cache-Control "no-store" always;
+    add_header Retry-After "15" always;
+    try_files /index.html =503;
   }
 }

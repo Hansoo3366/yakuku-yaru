@@ -119,6 +119,7 @@ services:
       - api
     volumes:
       - ./infra/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./infra/maintenance:/usr/share/nginx/maintenance:ro
     tmpfs:
       - /var/cache/nginx
       - /var/run
@@ -137,6 +138,7 @@ services:
       - '443:443'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/maintenance:/srv/maintenance:ro
       - caddy_data:/data
       - caddy_config:/config
 
