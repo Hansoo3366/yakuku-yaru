@@ -1,0 +1,235 @@
+.backdrop {
+  align-items: center;
+  background: rgb(8 11 18 / 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 20px;
+  position: fixed;
+  z-index: 90;
+}
+
+.dialog {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+  color: var(--color-ink);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: min(86vh, 720px);
+  max-width: 560px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.head {
+  align-items: start;
+  border-bottom: 1px solid var(--color-line);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 20px 22px 16px;
+}
+
+.eyebrow {
+  color: var(--color-muted);
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.head h2 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.close {
+  align-items: center;
+  background: var(--color-surface-soft);
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
+}
+
+.close:hover {
+  background: var(--color-line);
+}
+
+.body {
+  display: grid;
+  gap: 22px;
+  overflow-y: auto;
+  padding: 20px 22px 24px;
+}
+
+.section {
+  display: grid;
+  gap: 10px;
+}
+
+.section h3 {
+  font-size: 15px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.lead {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.tierList {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tierList li {
+  align-items: center;
+  background: var(--color-surface-soft);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 74px auto minmax(0, 1fr);
+  padding: 10px 12px;
+}
+
+.tierList strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tierList li > span:last-child {
+  color: var(--color-muted);
+  font-size: 12px;
+  justify-self: end;
+  text-align: right;
+  word-break: keep-all;
+}
+
+.badge {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 800;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 10px;
+}
+
+.badge[data-tier='gold'] {
+  background: linear-gradient(135deg, #d4a12a, #f2cf6c);
+  color: #241902;
+}
+
+.badge[data-tier='silver'] {
+  background: linear-gradient(135deg, #98a2b3, #d0d5dd);
+  color: #161b22;
+}
+
+.badge[data-tier='bronze'] {
+  background: linear-gradient(135deg, #9a5b32, #c88757);
+  color: #fff8f1;
+}
+
+.badge[data-tier='platinum'] {
+  background: linear-gradient(135deg, #0d7a72, #38d6c7);
+  color: #03211e;
+}
+
+.badge[data-tier='diamond'] {
+  background: linear-gradient(135deg, #1d4ed8, #60a5fa);
+  color: #f4f9ff;
+}
+
+.badge[data-tier='legend'] {
+  background: linear-gradient(135deg, #17151f, #2d2538);
+  box-shadow: inset 0 0 0 1px rgba(232, 194, 88, 0.72);
+  color: #f7df96;
+}
+
+.formulaList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.formulaList > div {
+  background: var(--color-surface-soft);
+  border-radius: 12px;
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+}
+
+.formulaList dt {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.formulaList dd {
+  color: var(--color-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.example {
+  color: var(--color-ink);
+  display: block;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.note {
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  word-break: keep-all;
+}
+
+@media (max-width: 520px) {
+  .backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .dialog {
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    max-height: 88vh;
+  }
+
+  .tierList li {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+
+  .tierList li > span:last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+}

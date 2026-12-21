@@ -4,9 +4,10 @@
 
 import Link from 'next/link';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Search, X } from 'lucide-react';
+import { Info, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AttendanceProgress } from '@/components/AttendanceProgress';
+import { CardTierGuideDialog } from '@/components/CardTierGuideDialog';
 import { PlayerCard } from '@/components/PlayerCard';
 import { PlayerDetailDialog } from '@/components/PlayerDetailDialog';
 import {
@@ -15,6 +16,7 @@ import {
   cardTitle,
   fetchPlayerCatalog,
   frameCardOf,
+  seasonLabel,
   type CatalogPosition,
   type CatalogSort,
   type PlayerCard as PlayerCardData,
@@ -284,11 +286,14 @@ function CatalogPanel({
 function CollectionPanel({
   onOpen,
   onBrowse,
+  onOpenGuide,
 }: {
   onOpen: (target: OpenTarget) => void;
   onBrowse: () => void;
+  onOpenGuide: () => void;
 }) {
   const collection = usePlayerCollection();
+  const [keyword, setKeyword] = useState('');
   // 삭제는 한 번 더 눌러야 실행된다(실수로 누르는 것 방지)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
@@ -314,6 +319,22 @@ function CollectionPanel({
   const { cards, featured } = collection;
   const open = (card: PlayerCardData) =>
     onOpen({ player: card, variant: card.variant, card });
+  const trimmedKeyword = keyword.trim().toLowerCase();
+  const filteredCards = trimmedKeyword
+    ? cards.filter((card) => {
+        const haystack = [
+          card.name,
+          card.teamLabel ?? '',
+          card.position ?? '',
+          card.backNumber ?? '',
+          card.season ? String(card.season) : '통산',
+          seasonLabel(card),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(trimmedKeyword);
+      })
+    : cards;
 
   function remove(card: PlayerCardData) {
     if (confirmRemoveId === cardKey(card)) {
@@ -344,6 +365,14 @@ function CollectionPanel({
             대표 카드 <span>{featured.length}/{FEATURED_CARD_LIMIT}</span>
           </h2>
           <p>공개 프로필에 표시됩니다. 올해 직관 5회 플래티넘 · 10회 다이아 · 20회 레전드로 승급합니다.</p>
+          <button
+            className={styles.inlineGuideBtn}
+            onClick={onOpenGuide}
+            type="button"
+          >
+            <Info aria-hidden="true" size={14} />
+            등급 기준
+          </button>
         </div>
         <ol className={styles.slots}>
           {Array.from({ length: FEATURED_CARD_LIMIT }).map((_, index) => {
@@ -378,42 +407,83 @@ function CollectionPanel({
       </section>
 
       <section aria-labelledby="owned-title" className={styles.owned}>
-        <div className={styles.sectionHead}>
+        <div className={styles.ownedHead}>
           <h2 id="owned-title">
-            보유 카드 <span>{cards.length}장</span>
+            보유 카드{' '}
+            <span>
+              {trimmedKeyword
+                ? `${filteredCards.length}/${cards.length}장`
+                : `${cards.length}장`}
+            </span>
           </h2>
+          <label className={`${styles.searchBox} ${styles.collectionSearch}`}>
+            <Search aria-hidden="true" className={styles.searchIcon} size={16} />
+            <span className="sr-only">보유 선수 검색</span>
+            <input
+              autoComplete="off"
+              enterKeyHint="search"
+              maxLength={20}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="보유 선수·구단·시즌 검색"
+              type="search"
+              value={keyword}
+            />
+            {keyword ? (
+              <button
+                aria-label="검색어 지우기"
+                className={styles.clear}
+                onClick={() => setKeyword('')}
+                type="button"
+              >
+                <X aria-hidden="true" size={15} />
+              </button>
+            ) : null}
+          </label>
         </div>
-        <ul className={styles.grid}>
-          {cards.map((card) => {
-            const isFeatured = card.featuredOrder !== null;
-            const confirming = confirmRemoveId === cardKey(card);
-            return (
-              <li key={cardKey(card)}>
-                <PlayerCard card={card} onOpen={() => open(card)} size="fluid">
-                  <div className={styles.cardActions}>
-                    <button
-                      aria-pressed={isFeatured}
-                      className={`btn btn-sm ${isFeatured ? 'btn-primary' : 'btn-ghost'}`}
-                      disabled={collection.isBusy}
-                      onClick={() => collection.toggleFeatured(card)}
-                      type="button"
-                    >
-                      {isFeatured ? `대표 ${card.featuredOrder} 해제` : '대표 설정'}
-                    </button>
-                    <button
-                      className={`btn btn-sm ${confirming ? styles.danger : 'btn-ghost'}`}
-                      disabled={collection.isBusy}
-                      onClick={() => remove(card)}
-                      type="button"
-                    >
-                      {confirming ? '삭제 확인' : '삭제'}
-                    </button>
-                  </div>
-                </PlayerCard>
-              </li>
-            );
-          })}
-        </ul>
+        {filteredCards.length === 0 ? (
+          <div className={styles.empty}>
+            <strong>&lsquo;{keyword.trim()}&rsquo;에 맞는 보유 카드가 없습니다.</strong>
+            <button
+              className="btn btn-ghost"
+              onClick={() => setKeyword('')}
+              type="button"
+            >
+              검색어 지우기
+            </button>
+          </div>
+        ) : (
+          <ul className={styles.grid}>
+            {filteredCards.map((card) => {
+              const isFeatured = card.featuredOrder !== null;
+              const confirming = confirmRemoveId === cardKey(card);
+              return (
+                <li key={cardKey(card)}>
+                  <PlayerCard card={card} onOpen={() => open(card)} size="fluid">
+                    <div className={styles.cardActions}>
+                      <button
+                        aria-pressed={isFeatured}
+                        className={`btn btn-sm ${isFeatured ? 'btn-primary' : 'btn-ghost'}`}
+                        disabled={collection.isBusy}
+                        onClick={() => collection.toggleFeatured(card)}
+                        type="button"
+                      >
+                        {isFeatured ? `대표 ${card.featuredOrder} 해제` : '대표 설정'}
+                      </button>
+                      <button
+                        className={`btn btn-sm ${confirming ? styles.danger : 'btn-ghost'}`}
+                        disabled={collection.isBusy}
+                        onClick={() => remove(card)}
+                        type="button"
+                      >
+                        {confirming ? '삭제 확인' : '삭제'}
+                      </button>
+                    </div>
+                  </PlayerCard>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
     </>
   );
@@ -422,6 +492,7 @@ function CollectionPanel({
 export default function PlayersPageClient({ initialTab }: { initialTab: PlayersTab }) {
   const [tab, setTab] = useState<PlayersTab>(initialTab);
   const [openTarget, setOpenTarget] = useState<OpenTarget | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const collection = usePlayerCollection();
 
   const ownedByPlayer = new Map<string, number>();
@@ -442,8 +513,18 @@ export default function PlayersPageClient({ initialTab }: { initialTab: PlayersT
   return (
     <main className={`app-shell with-bottom-nav ${styles.page}`}>
       <header className={styles.head}>
-        <span className={styles.eyebrow}>KBO</span>
-        <h1>선수 카드</h1>
+        <div>
+          <span className={styles.eyebrow}>KBO</span>
+          <h1>선수 카드</h1>
+        </div>
+        <button
+          className={styles.guideBtn}
+          onClick={() => setGuideOpen(true)}
+          type="button"
+        >
+          <Info aria-hidden="true" size={16} />
+          등급 기준
+        </button>
       </header>
 
       <div aria-label="선수 카드 보기" className={styles.tabs} role="tablist">
@@ -482,9 +563,17 @@ export default function PlayersPageClient({ initialTab }: { initialTab: PlayersT
             ownedCount={(kboPlayerId) => ownedByPlayer.get(kboPlayerId) ?? 0}
           />
         ) : (
-          <CollectionPanel onBrowse={() => selectTab('all')} onOpen={setOpenTarget} />
+          <CollectionPanel
+            onBrowse={() => selectTab('all')}
+            onOpen={setOpenTarget}
+            onOpenGuide={() => setGuideOpen(true)}
+          />
         )}
       </section>
+
+      {guideOpen ? (
+        <CardTierGuideDialog onClose={() => setGuideOpen(false)} />
+      ) : null}
 
       {openTarget ? (
         <PlayerDetailDialog
