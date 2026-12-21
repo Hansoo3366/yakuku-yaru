@@ -8,10 +8,16 @@ import {
   getCurrentStoveLeagueYear,
   syncKboFreeAgents,
 } from '../modules/free-agents/sync-free-agents.js';
-import { syncActivePlayerCards } from '../modules/player-cards/player-card.service.js';
+import {
+  isPlayerCardSyncRunning,
+  syncActivePlayerCards,
+} from '../modules/player-cards/player-card.service.js';
 
 const KST_TIME_ZONE = 'Asia/Seoul';
-const PLAYER_CARDS_CRON = '30 4 * * *';
+/** 매일 새벽 04:30, 경기 종료 후 23:30 KST — 12시간 이상 지난 현역 선수 카드 기록 갱신 */
+const PLAYER_CARDS_REFRESH_CRON = '30 4,23 * * *';
+/** 매 2시간 20분 KST — 미적재·누락·신규 등록 선수 카드 틈틈히 보충 (다 채워져 있으면 KBO 호출 0건) */
+const PLAYER_CARDS_BACKFILL_CRON = '20 */2 * * *';
 
 let isRunning = false;
 let isProjectionRunning = false;
@@ -74,8 +80,11 @@ async function runProjectionGuarded() {
   }
 }
 
-async function runPlayerCardsGuarded(onlyMissing: boolean) {
-  if (isPlayerCardsRunning) {
+async function runPlayerCardsGuarded(options: {
+  onlyMissing: boolean;
+  staleHours?: number;
+}) {
+  if (isPlayerCardsRunning || isPlayerCardSyncRunning()) {
     console.warn('[kbo-player-cards] 선수 카드 동기화가 이미 실행 중이라 건너뜁니다.');
     return;
   }
@@ -84,7 +93,8 @@ async function runPlayerCardsGuarded(onlyMissing: boolean) {
 
   try {
     const result = await syncActivePlayerCards({
-      onlyMissing,
+      onlyMissing: options.onlyMissing,
+      staleHours: options.staleHours,
       onProgress: (done, total, name, ok) => {
         if (done % 50 === 0 || done === total || !ok) {
           console.log(
@@ -177,26 +187,41 @@ export function startKboScheduleSyncJob() {
   }
 
   cron.schedule(
-    PLAYER_CARDS_CRON,
+    PLAYER_CARDS_REFRESH_CRON,
     () => {
-      void runPlayerCardsGuarded(false).catch((error) => {
-        console.error('[kbo-player-cards] 일일 선수 카드 동기화 실패', error);
-        notifyError({
-          source: 'kbo-player-cards:cron',
-          title: '일일 선수 카드 동기화 실패',
-          error,
-        });
+      void runPlayerCardsGuarded({ onlyMissing: false, staleHours: 12 }).catch(
+        (error) => {
+          console.error('[kbo-player-cards] 정기 선수 카드 동기화 실패', error);
+          notifyError({
+            source: 'kbo-player-cards:cron',
+            title: '정기 선수 카드 동기화 실패',
+            error,
+          });
+        },
+      );
+    },
+    { timezone: KST_TIME_ZONE },
+  );
+  console.log(
+    `[kbo-player-cards] 정기 선수 카드 동기화 등록 (${PLAYER_CARDS_REFRESH_CRON}, ${KST_TIME_ZONE})`,
+  );
+
+  cron.schedule(
+    PLAYER_CARDS_BACKFILL_CRON,
+    () => {
+      void runPlayerCardsGuarded({ onlyMissing: true }).catch((error) => {
+        console.error('[kbo-player-cards] 미적재 선수 카드 보충 실패', error);
       });
     },
     { timezone: KST_TIME_ZONE },
   );
   console.log(
-    `[kbo-player-cards] 일일 선수 카드 동기화 등록 (${PLAYER_CARDS_CRON}, ${KST_TIME_ZONE})`,
+    `[kbo-player-cards] 미적재 선수 카드 보충 등록 (${PLAYER_CARDS_BACKFILL_CRON}, ${KST_TIME_ZONE})`,
   );
 
   // 기동 직후 아직 한 번도 적재되지 않은 현역 선수 카드가 있으면 백그라운드로 1회 자동 적재한다.
   setTimeout(() => {
-    void runPlayerCardsGuarded(true).catch((error) => {
+    void runPlayerCardsGuarded({ onlyMissing: true }).catch((error) => {
       console.error('[kbo-player-cards] 초기 선수 카드 적재 실패', error);
     });
   }, 15_000);

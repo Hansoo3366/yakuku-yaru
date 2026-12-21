@@ -462,9 +462,10 @@ function isFresh(at: Date | string, player: PlayerSearchItem) {
  */
 async function loadPlayerRecord(
   player: PlayerSearchItem,
+  force = false,
 ): Promise<SavedRecord | null> {
   const saved = await findPlayerRecord(player.kboPlayerId);
-  if (saved && isFresh(saved.syncedAt, player)) return saved;
+  if (!force && saved && isFresh(saved.syncedAt, player)) return saved;
 
   const role = saved?.record.role ?? roleFromPosition(player.position);
   let task = recordInFlight.get(player.kboPlayerId);
@@ -515,13 +516,17 @@ async function readSeasonCache(kboPlayerId: string) {
  * 선수의 시즌·통산 카드 목록과 KBO 기록 전부.
  * 카드는 기록의 연도별 통산 표로 만들고, 시즌 사진을 붙여 따로 캐시한다.
  */
-async function loadSeasonCards(player: PlayerSearchItem): Promise<{
+async function loadSeasonCards(
+  player: PlayerSearchItem,
+  force = false,
+): Promise<{
   cards: CachedSeasonCard[];
   record: SavedRecord | null;
 }> {
   const cached = await readSeasonCache(player.kboPlayerId);
-  const saved = await loadPlayerRecord(player);
+  const saved = await loadPlayerRecord(player, force);
   const cacheIsCurrent =
+    !force &&
     cached &&
     isFresh(cached.fetchedAt, player) &&
     (!saved || new Date(cached.fetchedAt) >= new Date(saved.syncedAt));
@@ -1031,8 +1036,8 @@ const warmQueued = new Set<string>();
 const warmFailedAt = new Map<string, number>();
 let warmRunning = 0;
 
-async function warmOne(player: PlayerSearchItem) {
-  const { record } = await loadSeasonCards(player);
+async function warmOne(player: PlayerSearchItem, force = false) {
+  const { record } = await loadSeasonCards(player, force);
   if (!record) throw new Error('KBO 기록을 받지 못했습니다.');
 }
 
@@ -1089,68 +1094,96 @@ export function isWarmingUp(kboPlayerId: string) {
 
 type StaleCardRow = LocalPlayerRow;
 
+let activePlayerCardSyncs = 0;
+
+/** 현역 선수 카드 일괄 적재·갱신 작업이 지금 돌고 있는지 */
+export function isPlayerCardSyncRunning() {
+  return activePlayerCardSyncs > 0;
+}
+
 /**
- * 현역 선수 카드 기록을 미리 채운다(동기화 스크립트·서버 자동 적재용).
- * onlyMissing=true 이면 아직 한 번도 안 받은 선수만 채운다.
+ * 현역 선수 카드 기록을 미리 채운다(동기화 스크립트·관리자 갱신·서버 자동 적재용).
+ * - force=true: 현역 선수 전체를 강제 재조회한다.
+ * - onlyMissing=true: 아직 한 번도 안 받은 선수만 채운다.
+ * - 기본: 미적재이거나 staleHours(기본 24시간) 이상 지난 선수만 갱신한다.
  */
 export async function syncActivePlayerCards(options: {
   limit?: number;
   delayMs?: number;
   concurrency?: number;
   onlyMissing?: boolean;
+  staleHours?: number;
+  force?: boolean;
   onProgress?: (done: number, total: number, name: string, ok: boolean) => void;
 } = {}) {
-  const filterSql = options.onlyMissing
-    ? 's.kbo_player_id IS NULL'
-    : '(s.kbo_player_id IS NULL OR s.fetched_at < NOW() - INTERVAL 1 DAY)';
-  const [rows] = await db.query<StaleCardRow[]>(
-    `SELECT p.kbo_player_id, p.name, p.team_id, t.short_name AS team_short_name,
-            t.primary_color AS team_primary_color, p.position, p.back_number,
-            p.birth_date, p.profile_image_url, p.is_active
-     FROM players p
-     JOIN teams t ON t.id = p.team_id
-     LEFT JOIN kbo_player_card_seasons s ON s.kbo_player_id = p.kbo_player_id
-     WHERE p.kbo_player_id IS NOT NULL AND p.is_active = 1
-       AND ${filterSql}
-     ORDER BY s.fetched_at IS NOT NULL, s.fetched_at, t.id,
-       CAST(p.back_number AS UNSIGNED)
-     LIMIT ?`,
-    [options.limit ?? 2000],
-  );
-  if (!rows.length) return { total: 0, saved: 0, failed: 0 };
+  activePlayerCardSyncs += 1;
+  try {
+    const staleHours = Math.max(1, Math.floor(options.staleHours ?? 24));
+    const whereParts = ['p.kbo_player_id IS NOT NULL', 'p.is_active = 1'];
+    const queryParams: unknown[] = [];
 
-  const delayMs = options.delayMs ?? 150;
-  const concurrency = Math.max(1, Math.min(options.concurrency ?? 3, 5));
-  let cursor = 0;
-  let done = 0;
-  let saved = 0;
-  let failed = 0;
-
-  async function worker() {
-    while (cursor < rows.length) {
-      const index = cursor;
-      cursor += 1;
-      if (index > 0 && delayMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-      }
-      const player = fromLocalRow(rows[index]);
-      let ok = false;
-      try {
-        await warmOne(player);
-        ok = true;
-        saved += 1;
-      } catch (error) {
-        failed += 1;
-        console.warn('[player-cards] 동기화 실패', player.kboPlayerId, error);
-      }
-      done += 1;
-      options.onProgress?.(done, rows.length, player.name, ok);
+    if (options.onlyMissing) {
+      whereParts.push('s.kbo_player_id IS NULL');
+    } else if (!options.force) {
+      whereParts.push(
+        '(s.kbo_player_id IS NULL OR s.fetched_at < NOW() - INTERVAL ? HOUR)',
+      );
+      queryParams.push(staleHours);
     }
+
+    queryParams.push(options.limit ?? 2000);
+
+    const [rows] = await db.query<StaleCardRow[]>(
+      `SELECT p.kbo_player_id, p.name, p.team_id, t.short_name AS team_short_name,
+              t.primary_color AS team_primary_color, p.position, p.back_number,
+              p.birth_date, p.profile_image_url, p.is_active
+       FROM players p
+       JOIN teams t ON t.id = p.team_id
+       LEFT JOIN kbo_player_card_seasons s ON s.kbo_player_id = p.kbo_player_id
+       WHERE ${whereParts.join(' AND ')}
+       ORDER BY s.fetched_at IS NOT NULL, s.fetched_at, t.id,
+         CAST(p.back_number AS UNSIGNED)
+       LIMIT ?`,
+      queryParams,
+    );
+    if (!rows.length) return { total: 0, saved: 0, failed: 0 };
+
+    const delayMs = options.delayMs ?? 150;
+    const concurrency = Math.max(1, Math.min(options.concurrency ?? 3, 5));
+    const forceFetch = !options.onlyMissing;
+    let cursor = 0;
+    let done = 0;
+    let saved = 0;
+    let failed = 0;
+
+    const worker = async () => {
+      while (cursor < rows.length) {
+        const index = cursor;
+        cursor += 1;
+        if (index > 0 && delayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+        }
+        const player = fromLocalRow(rows[index]);
+        let ok = false;
+        try {
+          await warmOne(player, forceFetch);
+          ok = true;
+          saved += 1;
+        } catch (error) {
+          failed += 1;
+          console.warn('[player-cards] 동기화 실패', player.kboPlayerId, error);
+        }
+        done += 1;
+        options.onProgress?.(done, rows.length, player.name, ok);
+      }
+    };
+
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, rows.length) }, () => worker()),
+    );
+
+    return { total: rows.length, saved, failed };
+  } finally {
+    activePlayerCardSyncs = Math.max(0, activePlayerCardSyncs - 1);
   }
-
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, rows.length) }, () => worker()),
-  );
-
-  return { total: rows.length, saved, failed };
 }

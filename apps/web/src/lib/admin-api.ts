@@ -423,6 +423,7 @@ export const ADMIN_SYNC_JOB_TYPES = [
   'standings',
   'projection',
   'players',
+  'player-cards',
   'free-agents',
 ] as const;
 

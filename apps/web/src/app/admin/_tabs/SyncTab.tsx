@@ -29,6 +29,7 @@ export const SYNC_JOB_LABELS: Record<AdminSyncJobType, string> = {
   standings: '팀 순위',
   projection: '시즌 예상 순위',
   players: '선수 명단',
+  'player-cards': '선수 카드 기록',
   'free-agents': 'FA 명단·계약',
 };
 
@@ -75,8 +76,8 @@ const SYNC_SECTIONS: {
   {
     id: 'none',
     title: '기간 없음',
-    description: '기준일 없이 바로 실행됩니다.',
-    types: ['standings', 'players'],
+    description: '기준일 없이 바로 실행됩니다. 선수 명단 갱신 시 선수 카드 기록도 함께 적재됩니다.',
+    types: ['standings', 'players', 'player-cards'],
   },
 ];
 

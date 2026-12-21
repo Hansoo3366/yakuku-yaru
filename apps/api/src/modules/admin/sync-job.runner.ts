@@ -9,6 +9,7 @@ import { syncKboScheduleForMonth } from '../kbo-schedule/sync-schedule.js';
 import { runKboSyncMode } from '../kbo-schedule/sync-modes.js';
 import { generateKboSeasonProjection } from '../kbo-season-projection/generate-season-projection.js';
 import { syncKboTeamRank } from '../kbo-team-rank/sync-team-rank.js';
+import { syncActivePlayerCards } from '../player-cards/player-card.service.js';
 
 export const ADMIN_SYNC_JOB_TYPES = [
   'schedule-today',
@@ -22,6 +23,7 @@ export const ADMIN_SYNC_JOB_TYPES = [
   'standings',
   'projection',
   'players',
+  'player-cards',
   'free-agents',
 ] as const;
 
@@ -273,8 +275,32 @@ async function executeSyncJob(
       return generateKboSeasonProjection({
         seasonYear: params.year,
       });
-    case 'players':
-      return syncKboPlayers();
+    case 'players': {
+      const players = await syncKboPlayers();
+      const playerCards = await syncActivePlayerCards({
+        onlyMissing: false,
+        staleHours: 12,
+        onProgress: (done, total, name, ok) => {
+          if (done % 50 === 0 || done === total || !ok) {
+            console.log(
+              `[admin-sync:players] 카드 ${done}/${total} ${name}${ok ? '' : ' 실패'}`,
+            );
+          }
+        },
+      });
+      return { players, playerCards };
+    }
+    case 'player-cards':
+      return syncActivePlayerCards({
+        force: true,
+        onProgress: (done, total, name, ok) => {
+          if (done % 50 === 0 || done === total || !ok) {
+            console.log(
+              `[admin-sync:player-cards] ${done}/${total} ${name}${ok ? '' : ' 실패'}`,
+            );
+          }
+        },
+      });
     case 'free-agents':
       // 연도를 고르지 않으면 지금 스토브리그, 시즌 중이면 지난 스토브리그
       return syncKboFreeAgents(
