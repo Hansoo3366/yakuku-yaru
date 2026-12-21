@@ -5,10 +5,18 @@
 import Link from 'next/link';
 import { FormEvent, useState, type CSSProperties } from 'react';
 import { AdminBadge } from '@/components/AdminBadge';
+import { CardPlayerPhoto } from '@/components/CardPlayerPhoto';
 import { EmptyState } from '@/components/EmptyState';
 import { FanFollowButton } from '@/components/FanFollowButton';
+import { PlayerDetailDialog } from '@/components/PlayerDetailDialog';
 import { Skeleton } from '@/components/Skeleton';
 import { useAuthStore } from '@/lib/auth-store';
+import {
+  cardKey,
+  cardTierOf,
+  seasonLabel,
+  type PlayerCard as PlayerCardData,
+} from '@/lib/player-api';
 import { getAuthorProfileImageSrc } from '@/lib/profile-image';
 import { normalizeTeamColor } from '@/lib/team-color';
 import { useFansQuery, useTeamsQuery } from '@/lib/queries';
@@ -23,6 +31,7 @@ export default function FansPage() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [teamId, setTeamId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
+  const [openCard, setOpenCard] = useState<PlayerCardData | null>(null);
   const teamsQuery = useTeamsQuery();
   const fansQuery = useFansQuery(
     { keyword: appliedKeyword, teamId, page },
@@ -187,6 +196,30 @@ export default function FansPage() {
               />
             </div>
             {fan.bio ? <FanBioPreview bio={fan.bio} /> : null}
+            {fan.featuredCards?.length ? (
+              <div className={styles.fanFeaturedCards} aria-label="대표 선수 카드">
+                {fan.featuredCards.map((card) => {
+                  const tier = cardTierOf(card);
+                  return (
+                    <button
+                      className={styles.fanCardChip}
+                      data-tier={tier}
+                      key={cardKey(card)}
+                      onClick={() => setOpenCard(card)}
+                      type="button"
+                    >
+                      <span className={styles.fanCardChipPhoto}>
+                        <CardPlayerPhoto src={card.profileImageUrl} />
+                      </span>
+                      <span className={styles.fanCardChipName}>{card.name}</span>
+                      <span className={styles.fanCardChipSeason}>
+                        {seasonLabel(card)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
             <div className={styles.cardStats}>
               <div>
                 <span>시즌 직관</span>
@@ -201,12 +234,31 @@ export default function FansPage() {
                 <strong>{fan.postCount}</strong>
               </div>
             </div>
-            <Link className={styles.cardLink} href={`/fans/${fan.id}`}>
-              프로필 보기 →
-            </Link>
+            <div className={styles.cardFooter}>
+              <Link className={styles.cardLink} href={`/fans/${fan.id}`}>
+                프로필 보기 →
+              </Link>
+              {fan.cardCount ? (
+                <Link
+                  className={styles.cardCollectionLink}
+                  href={`/fans/${fan.id}/cards`}
+                >
+                  카드 {fan.cardCount}장
+                </Link>
+              ) : null}
+            </div>
           </article>
         ))}
       </section>
+
+      {openCard ? (
+        <PlayerDetailDialog
+          initialCard={openCard}
+          initialVariant={openCard.variant}
+          onClose={() => setOpenCard(null)}
+          player={openCard}
+        />
+      ) : null}
 
       {totalPages > 1 ? (
         <nav className={styles.pagination} aria-label="팬 목록 페이지">

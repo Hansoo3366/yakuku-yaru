@@ -32,6 +32,8 @@ export type FanSummary = {
   isFollowing: boolean;
   isSelf: boolean;
   lastActiveAt: string;
+  featuredCards?: PlayerCard[];
+  cardCount?: number;
 };
 
 export type FanProfile = FanSummary & {

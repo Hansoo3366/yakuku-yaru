@@ -31,8 +31,8 @@ export default function FanProfilePage() {
   if (profileQuery.isLoading) {
     return (
       <main className={`app-shell ${styles.page}`}>
-        <Skeleton height={280} radius={0} />
-        <Skeleton height={120} radius={0} />
+        <Skeleton height={136} radius={0} />
+        <Skeleton height={96} radius={0} />
         <Skeleton height={180} radius={0} />
       </main>
     );

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  getPlayerCardSummariesByUserIds,
   getPlayerCardSummary,
   listPlayerCards,
 } from '../player-cards/player-card.service.js';
@@ -55,9 +56,21 @@ userRouter.get('/discover', optionalAuthenticate, async (req, res, next) => {
       page,
       size,
     });
+    const cardSummaries = await getPlayerCardSummariesByUserIds(
+      result.items.map((item) => item.id),
+    );
+    const items = result.items.map((item) => {
+      const cards = cardSummaries.get(item.id);
+      return {
+        ...item,
+        featuredCards: cards?.featuredCards ?? [],
+        cardCount: cards?.cardCount ?? 0,
+      };
+    });
 
     res.json({
       ...result,
+      items,
       page,
       size,
       totalPages: Math.ceil(result.total / size),

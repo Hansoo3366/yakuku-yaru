@@ -705,6 +705,68 @@ export async function getPlayerCardSummary(userId: number) {
   };
 }
 
+type UserCardRow = CardRow & { user_id: number };
+
+/** 팬 목록용: 여러 사용자의 대표 카드와 보유 장수를 한 번에 묶어 읽는다 */
+export async function getPlayerCardSummariesByUserIds(userIds: number[]) {
+  const uniqueIds = [...new Set(userIds.filter((id) => id > 0))];
+  const summaries = new Map<
+    number,
+    { featuredCards: PlayerCard[]; cardCount: number }
+  >();
+  if (!uniqueIds.length) return summaries;
+
+  const [[featuredRows], [countRows]] = await Promise.all([
+    db.query<UserCardRow[]>(
+      `SELECT c.user_id, c.kbo_player_id, c.variant, c.season, c.player_name,
+              c.team_id, c.team_label, t.primary_color AS team_primary_color,
+              c.position, c.back_number, c.birth_date, c.profile_image_url,
+              c.is_retired, c.overall, c.games, c.stats_json, c.featured_order,
+              c.created_at
+       FROM user_player_cards c
+       LEFT JOIN teams t ON t.id = c.team_id
+       WHERE c.user_id IN (?) AND c.featured_order IS NOT NULL
+       ORDER BY c.user_id, c.featured_order`,
+      [uniqueIds],
+    ),
+    db.query<(RowDataPacket & { user_id: number; total: number })[]>(
+      `SELECT user_id, COUNT(*) AS total
+       FROM user_player_cards
+       WHERE user_id IN (?)
+       GROUP BY user_id`,
+      [uniqueIds],
+    ),
+  ]);
+
+  const countsByUser = new Map<number, number>();
+  for (const row of countRows) {
+    countsByUser.set(Number(row.user_id), Number(row.total ?? 0));
+  }
+
+  const featuredByUser = new Map<number, PlayerCard[]>();
+  for (const row of featuredRows) {
+    const uid = Number(row.user_id);
+    const list = featuredByUser.get(uid) ?? [];
+    list.push(fromCardRow(row));
+    featuredByUser.set(uid, list);
+  }
+
+  await Promise.all(
+    uniqueIds.map(async (uid) => {
+      const cards = featuredByUser.get(uid) ?? [];
+      const featuredCards = cards.length
+        ? await withAttendance(uid, cards)
+        : [];
+      summaries.set(uid, {
+        featuredCards,
+        cardCount: countsByUser.get(uid) ?? 0,
+      });
+    }),
+  );
+
+  return summaries;
+}
+
 export function parseVariant(value: unknown) {
   if (value === undefined || value === null || value === '') {
     return CAREER_VARIANT;

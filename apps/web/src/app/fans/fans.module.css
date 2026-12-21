@@ -324,12 +324,93 @@
   z-index: 2;
 }
 
+.fanFeaturedCards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.fanCardChip {
+  align-items: center;
+  background: var(--color-paper);
+  border: 1px solid light-dark(#dcdcd6, #353b45);
+  border-radius: 999px;
+  color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 12px;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 2px 9px 2px 3px;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.fanCardChip:hover {
+  border-color: var(--fan-card-color, var(--color-ink));
+  transform: translateY(-1px);
+}
+
+.fanCardChip[data-tier='gold'] {
+  border-color: rgba(196, 146, 36, 0.55);
+}
+
+.fanCardChip[data-tier='platinum'] {
+  border-color: rgba(20, 176, 166, 0.65);
+}
+
+.fanCardChip[data-tier='diamond'] {
+  border-color: rgba(74, 132, 240, 0.7);
+}
+
+.fanCardChip[data-tier='legend'] {
+  background: linear-gradient(135deg, #17151f, #231e2c);
+  border-color: rgba(226, 184, 72, 0.78);
+  color: #f6e1a2;
+}
+
+.fanCardChipPhoto {
+  background: light-dark(#ecece7, #272c34);
+  border-radius: 50%;
+  display: grid;
+  flex: none;
+  height: 22px;
+  overflow: hidden;
+  place-items: center;
+  width: 22px;
+}
+
+.fanCardChipPhoto img {
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  width: 100%;
+}
+
+.fanCardChipName {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fanCardChipSeason {
+  color: var(--fan-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fanCardChip[data-tier='legend'] .fanCardChipSeason {
+  color: rgba(246, 225, 162, 0.76);
+}
+
 .cardStats {
   align-self: end;
   display: grid;
   gap: 8px;
   grid-template-columns: repeat(3, 1fr);
-  margin-top: 30px;
+  margin-top: 22px;
 }
 
 .cardStats div {
@@ -349,16 +430,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cardFooter {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
 .cardLink {
   font-size: var(--type-caption);
   font-weight: 800;
-  margin-top: 18px;
   width: fit-content;
 }
 
-.cardLink:hover {
+.cardLink:hover,
+.cardCollectionLink:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.cardCollectionLink {
+  color: var(--fan-muted);
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .loadingCard {
@@ -402,38 +498,39 @@
 }
 
 .profileHero {
+  align-items: center;
   background: var(--fan-black);
   color: #ffffff;
   display: grid;
-  gap: 36px;
+  gap: 24px;
   grid-template-columns: minmax(0, 1fr) auto;
-  min-height: 280px;
-  padding: clamp(30px, 5vw, 54px);
+  min-height: 0;
+  padding: clamp(22px, 2.8vw, 30px) clamp(22px, 3.5vw, 36px);
   position: relative;
 }
 
 .profileHero::before {
   background: var(--fan-profile-color, #ffffff);
   content: '';
-  height: 7px;
+  height: 6px;
   inset: 0 0 auto;
   position: absolute;
 }
 
 .profileIdentity {
   align-items: center;
-  align-self: end;
+  align-self: center;
   display: flex;
-  gap: 20px;
+  gap: 18px;
 }
 
 .profileAvatar {
   background: var(--color-paper);
-  border-radius: 22px;
-  height: 88px;
+  border-radius: 18px;
+  height: 76px;
   object-fit: cover;
-  padding: 8px;
-  width: 88px;
+  padding: 6px;
+  width: 76px;
 }
 
 .profileIdentity h1 {
@@ -468,9 +565,9 @@
 }
 
 .profileActions {
-  align-content: end;
+  align-content: center;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   justify-items: end;
 }
 
@@ -512,15 +609,15 @@
 
 .profileBody {
   display: grid;
-  gap: 38px;
-  padding-top: 34px;
+  gap: 28px;
+  padding-top: 22px;
 }
 
 .scoreboard {
   background: var(--fan-dugout);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 25px;
+  padding: 18px 20px;
 }
 
 .scoreboard div {
@@ -672,11 +769,16 @@
     padding-top: 12px;
   }
 
-  .hero,
-  .profileHero {
+  .hero {
     grid-template-columns: 1fr;
     min-height: 0;
     padding: 34px 24px 28px;
+  }
+
+  .profileHero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 24px 20px 20px;
   }
 
   .heroCount {

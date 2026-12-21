@@ -6,6 +6,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import {
   CalendarDays,
   Home,
+  IdCard,
   MessageSquareText,
   Music2,
   ShieldCheck,
@@ -22,6 +23,7 @@ const navItems: Array<{
   { href: '/', icon: Home, label: '홈', exact: true },
   { href: '/calendar', icon: CalendarDays, label: '캘린더' },
   { href: '/cheers', icon: Music2, label: '응원가' },
+  { href: '/players', icon: IdCard, label: '카드' },
   { href: '/posts', icon: MessageSquareText, label: '라운지' },
   { href: '/me', icon: UserRound, label: '마이' },
 ];
