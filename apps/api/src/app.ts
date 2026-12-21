@@ -23,6 +23,7 @@ import { postRouter } from './modules/posts/post.routes.js';
 import { reminderRouter } from './modules/reminders/reminder.routes.js';
 import { reportRouter } from './modules/reports/report.routes.js';
 import { stadiumRouter } from './modules/stadium-notes/stadium.routes.js';
+import { playerRouter } from './modules/player-cards/player-card.routes.js';
 import { teamRouter } from './modules/teams/team.routes.js';
 import { userRouter } from './modules/users/user.routes.js';
 import { healthRouter } from './routes/health.js';
@@ -117,6 +118,7 @@ export function createApp() {
   app.use('/api/users', userRouter);
   app.use('/api/notifications', notificationRouter);
   app.use('/api/player-cheers', playerCheerRouter);
+  app.use('/api/players', playerRouter);
   app.use('/api/health', healthRouter);
   app.use('/api/posts', postRouter);
   app.use('/api/comments', commentRouter);

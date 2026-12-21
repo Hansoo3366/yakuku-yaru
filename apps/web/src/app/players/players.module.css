@@ -1,0 +1,470 @@
+.page {
+  align-content: start;
+  display: grid;
+  gap: 18px;
+  max-width: 1120px;
+  padding-top: clamp(20px, 4vw, 42px);
+}
+
+.eyebrow {
+  color: var(--color-muted);
+  display: block;
+  font-size: var(--type-caption);
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.head h1 {
+  font-size: clamp(24px, 3.4vw, 34px);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.15;
+}
+
+/* 탭 */
+.tabs {
+  border-bottom: 1px solid var(--color-line);
+  display: flex;
+  gap: 4px;
+}
+
+.tabs button {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 15px;
+  font-weight: 800;
+  gap: 6px;
+  margin-bottom: -1px;
+  min-height: 46px;
+  padding: 0 14px;
+}
+
+.tabs button strong {
+  background: var(--color-surface-soft);
+  border-radius: 999px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--color-ink);
+  color: var(--color-ink);
+}
+
+.tabs button[aria-selected='true'] strong {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* 검색 · 포지션 · 정렬 */
+.toolbar {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.searchBox {
+  align-items: center;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 12px;
+  display: flex;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 8px 0 14px;
+}
+
+.searchBox:focus-within {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+
+.searchIcon {
+  color: var(--color-muted);
+  flex: none;
+}
+
+.searchBox input {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  flex: 1;
+  font-size: 16px;
+  min-width: 0;
+  outline: none;
+  padding: 0;
+}
+
+.searchBox input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  align-items: center;
+  background: var(--color-surface-soft);
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 30px;
+  justify-content: center;
+  width: 30px;
+}
+
+.clear:hover {
+  color: var(--color-ink);
+}
+
+.segment {
+  background: var(--color-surface-soft);
+  border-radius: 12px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+}
+
+.segment button {
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 42px;
+  padding: 0 14px;
+}
+
+.segment button[aria-pressed='true'] {
+  background: var(--color-paper);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-ink);
+}
+
+.sort select {
+  appearance: none;
+  background:
+    var(--color-paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23717680' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 12px;
+  color: var(--color-ink);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 48px;
+  padding: 0 34px 0 14px;
+}
+
+/* 구단 칩 */
+.teamChips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+
+.teamChips::-webkit-scrollbar {
+  display: none;
+}
+
+.teamChip {
+  align-items: center;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px 0 5px;
+}
+
+.teamChip:hover {
+  border-color: var(--color-line-strong);
+}
+
+.teamChip[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.teamLogo,
+.allMark {
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-line);
+  flex: none;
+  height: 30px;
+  width: 30px;
+}
+
+.teamLogo {
+  object-fit: contain;
+  padding: 3px;
+}
+
+.allMark {
+  align-items: center;
+  color: #1d2128;
+  display: inline-flex;
+  font-size: 9px;
+  font-weight: 900;
+  justify-content: center;
+  letter-spacing: -0.02em;
+}
+
+.summary {
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.syncing {
+  color: var(--color-ink);
+}
+
+/* 카드 그리드 */
+.grid {
+  display: grid;
+  gap: 26px 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* 카드가 칸 너비에 맞춰 커지고 작아진다(PlayerCard size="fluid") */
+.grid li,
+.slots li {
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+
+.cardSkeleton {
+  aspect-ratio: 5 / 7.3;
+  border-radius: 14px;
+  display: block;
+  max-width: 256px;
+  width: 100%;
+}
+
+.cardActions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  width: 100%;
+}
+
+.cardActions button {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.danger,
+.danger:hover {
+  background: #b42318;
+  border-color: #b42318;
+  color: #ffffff;
+}
+
+.more {
+  justify-self: center;
+  min-width: 220px;
+}
+
+.empty {
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 16px;
+  color: var(--color-muted);
+  display: grid;
+  font-size: 14px;
+  gap: 12px;
+  justify-items: center;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty strong {
+  color: var(--color-ink);
+}
+
+/* 내 컬렉션 */
+.sectionHead {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+
+.sectionHead h2 {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.sectionHead h2 span {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+}
+
+.sectionHead p {
+  color: var(--color-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.featured {
+  background: var(--color-surface-soft);
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.slots {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 220px));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.slots li {
+  position: relative;
+}
+
+.slotRemove {
+  align-items: center;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  height: 32px;
+  justify-content: center;
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 32px;
+  z-index: 3;
+}
+
+.slotRemove:hover {
+  background: #b42318;
+  border-color: #b42318;
+  color: #ffffff;
+}
+
+.slotEmpty {
+  align-content: center;
+  aspect-ratio: 5 / 7.3;
+  border: 2px dashed var(--color-line-strong);
+  border-radius: 16px;
+  color: var(--color-muted);
+  display: grid;
+  font-size: 13px;
+  gap: 6px;
+  justify-items: center;
+  max-width: 256px;
+  padding: 16px;
+  text-align: center;
+  width: 100%;
+}
+
+.slotEmpty strong {
+  color: var(--color-ink);
+  font-size: 15px;
+}
+
+.owned {
+  display: grid;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .searchBox {
+    grid-column: 1 / -1;
+  }
+
+  .segment {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 620px) {
+  .grid {
+    gap: 18px 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .featured {
+    padding: 14px;
+  }
+
+  .slots {
+    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .slotEmpty {
+    font-size: 11px;
+    padding: 8px;
+  }
+
+  .slotEmpty span {
+    display: none;
+  }
+}
+
+/* 좁은 화면: 대표 슬롯 해제 버튼이 시즌 표기를 가리지 않게 작게, 바깥으로 */
+@media (max-width: 620px) {
+  .slotRemove {
+    height: 26px;
+    left: 50%;
+    right: auto;
+    top: -13px;
+    transform: translateX(-50%);
+    width: 26px;
+  }
+
+  .slotRemove svg {
+    height: 14px;
+    width: 14px;
+  }
+}

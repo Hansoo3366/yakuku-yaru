@@ -79,4 +79,24 @@ export const queryKeys = {
     ] as const,
   fanProfile: (userId: number, token?: string | null) =>
     ['fan-profile', userId, token ?? null] as const,
+  playerSearch: (keyword: string) => ['player-search', keyword] as const,
+  /** /players 그리드. 무효화할 때는 ['player-catalog'] 로 전부 */
+  playerCatalog: (input: {
+    keyword: string;
+    teamId: number | null;
+    sort: string;
+    position: string;
+  }) =>
+    [
+      'player-catalog',
+      input.keyword,
+      input.teamId,
+      input.sort,
+      input.position,
+    ] as const,
+  playerCards: (kboPlayerId: string) =>
+    ['player-cards', kboPlayerId] as const,
+  myPlayerCards: (token: string | null | undefined) =>
+    ['my-player-cards', token ?? null] as const,
+  fanPlayerCards: (userId: number) => ['fan-player-cards', userId] as const,
 };

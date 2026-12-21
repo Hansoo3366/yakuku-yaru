@@ -37,7 +37,11 @@ function detailPath(role: PlayerRecordRole) {
   return role === 'pitcher' ? 'PitcherDetail' : 'HitterDetail';
 }
 
-async function fetchCareerTable(role: PlayerRecordRole, kboPlayerId: string) {
+/** 연도별 정규시즌 기록과 통산 합계. 은퇴 선수도 같은 페이지로 나온다. KBO 요청 2번. */
+export async function fetchCareerTable(
+  role: PlayerRecordRole,
+  kboPlayerId: string,
+) {
   const url = `${KBO_BASE_URL}/${detailPath(role)}/Total.aspx?playerId=${encodeURIComponent(kboPlayerId)}`;
   const first = await fetchKboText(url, undefined, 'KBO 선수 통산 기록');
   const cookie = first.headers

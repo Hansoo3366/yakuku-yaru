@@ -1,0 +1,551 @@
+/* 선수 상세 팝업. 넓은 화면은 가운데 모달(카드 | 기록), 좁은 화면은 아래에서 올라오는 시트 */
+.backdrop {
+  align-items: center;
+  backdrop-filter: blur(6px);
+  background: rgb(10 18 28 / 0.68);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 24px;
+  position: fixed;
+  z-index: 80;
+}
+
+.dialog {
+  background: var(--color-paper);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-ink);
+  display: flex;
+  flex-direction: column;
+  max-height: min(880px, calc(100dvh - 48px));
+  overflow: hidden;
+  width: min(100%, 1000px);
+}
+
+.dialog[data-layout='single'] {
+  width: min(100%, 780px);
+}
+
+.head {
+  align-items: center;
+  border-bottom: 1px solid var(--color-line);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 16px 20px;
+}
+
+.head h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+}
+
+.head h2 span {
+  color: var(--color-muted);
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.head p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin-top: 2px;
+}
+
+.close {
+  align-items: center;
+  background: var(--color-surface-soft);
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.close:hover {
+  background: var(--color-line);
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+}
+
+.seasonBar {
+  align-items: center;
+  background: var(--color-surface-soft);
+  border-bottom: 1px solid var(--color-line);
+  display: flex;
+  flex: none;
+  gap: 12px;
+  padding: 10px 20px;
+}
+
+.seasonBarLabel {
+  color: var(--color-muted);
+  flex: none;
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.seasonRail {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: thin;
+}
+
+.seasonPill {
+  align-items: center;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.seasonPill:hover {
+  border-color: var(--color-line-strong);
+}
+
+.seasonPill strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.seasonPill span {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.seasonPill[data-career='true'] {
+  border-color: var(--color-line-strong);
+}
+
+.seasonPill[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.seasonPill[aria-pressed='true'] span {
+  color: inherit;
+  opacity: 0.78;
+}
+
+.seasonScore {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* 등급 점: 연도와 점수를 한눈에 나눠 보이게 */
+.tierDot {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+}
+
+.tierDot[data-tier='gold'] {
+  background: #e0b03f;
+}
+
+.tierDot[data-tier='silver'] {
+  background: #b7bec8;
+}
+
+.tierDot[data-tier='bronze'] {
+  background: #c07a45;
+}
+
+.tierDot[data-tier='platinum'] {
+  background: #1f7a72;
+}
+
+.tierDot[data-tier='diamond'] {
+  background: #2f5fb8;
+}
+
+.tierDot[data-tier='legend'] {
+  background: linear-gradient(135deg, #f3d98b, #8a6518);
+  box-shadow: 0 0 0 1px #08080c;
+}
+
+.danger,
+.danger:hover {
+  background: #b42318;
+  border-color: #b42318;
+  color: #ffffff;
+}
+
+/* 기록을 받는 동안의 자리 */
+.actionSkeleton {
+  border-radius: 12px;
+  display: block;
+  height: 44px;
+  width: 100%;
+}
+
+.lineSkeleton {
+  border-radius: 8px;
+  display: block;
+  height: 20px;
+  width: 40%;
+}
+
+.tileSkeleton {
+  border-radius: var(--radius-md);
+  display: block;
+  height: 58px;
+}
+
+.tableSkeleton {
+  border-radius: var(--radius-md);
+  display: block;
+  height: 220px;
+}
+
+.seasonDot {
+  background: var(--color-ticket-gold-ink, #b45309);
+  border-radius: 50%;
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+}
+
+.seasonPill[aria-pressed='true'] .seasonDot {
+  background: #f2d48a;
+}
+
+.seasonDivider {
+  background: var(--color-line-strong);
+  flex: none;
+  height: 20px;
+  margin: 0 2px;
+  width: 1px;
+}
+
+.body {
+  align-items: start;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: 272px minmax(0, 1fr);
+}
+
+.singleBody {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.faHead {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+}
+
+.faPhoto {
+  background: var(--color-surface-soft);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-line);
+  flex: none;
+  height: 64px;
+  object-fit: cover;
+  object-position: center 15%;
+  width: 64px;
+}
+
+.faIdentity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.faTeam {
+  align-items: center;
+  color: var(--color-muted);
+  display: inline-flex;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  gap: 6px;
+}
+
+.faTeam img {
+  height: 18px;
+  object-fit: contain;
+  width: 18px;
+}
+
+.faBanner {
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+}
+
+.faBanner[data-signed] {
+  background: var(--color-ticket-gold-soft, #fff4d6);
+  border-color: var(--color-line-strong);
+}
+
+.faBanner strong {
+  font-size: var(--text-base);
+  font-weight: 800;
+}
+
+.faBanner span {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.cardColumn {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  min-width: 0;
+  position: sticky;
+  top: 0;
+}
+
+.actions {
+  display: grid;
+  gap: 6px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.status {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+  text-align: center;
+}
+
+.detail {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.statGroup + .statGroup {
+  margin-top: 12px;
+}
+
+.statTeam {
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.stats {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  margin: 0;
+}
+
+.stats div {
+  background: var(--color-surface-soft);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+}
+
+.stats dt {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.stats dd {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.rankings ul {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rankings li {
+  align-items: baseline;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  display: grid;
+  font-size: var(--text-sm);
+  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 8px 12px;
+}
+
+.rankings li span {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.rankings li b {
+  color: var(--color-ticket-gold-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.profile {
+  border-top: 1px solid var(--color-line);
+  display: grid;
+  gap: 12px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin: 0;
+  padding-top: 18px;
+}
+
+.profile div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile dt {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.profile dd {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tables {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tabs button {
+  background: transparent;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.notice {
+  background: var(--color-surface-soft);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.source {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .dialog {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    max-height: calc(100dvh - 24px);
+    width: 100%;
+  }
+
+  .scroll {
+    padding: 16px;
+  }
+
+  .seasonBar {
+    padding: 8px 16px;
+  }
+
+  .body {
+    gap: 22px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cardColumn {
+    position: static;
+  }
+
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stats div {
+    padding: 8px;
+  }
+
+  .stats dd {
+    font-size: 1rem;
+  }
+}

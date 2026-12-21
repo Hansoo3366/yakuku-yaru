@@ -1,5 +1,6 @@
 import { request } from './api';
 import type { AttendanceHonorTitle } from './attendance-score';
+import type { PlayerCard } from './player-api';
 import type { PostListItem } from './post-api';
 
 export type UserSearchResult = {
@@ -47,6 +48,8 @@ export type FanProfile = FanSummary & {
   };
   sharedAttendanceCount: number;
   recentPosts: PostListItem[];
+  featuredCards?: PlayerCard[];
+  cardCount?: number;
 };
 
 export type FanListResponse = {

@@ -1,0 +1,709 @@
+/* 선수 카드 — 전용 실물 금속·크리스탈·슈퍼프랙터 아트워크 프레임(/images/cards/*.webp).
+   아트워크 비율(2:3)에 맞춰 상단 밝은 포트레이트 베이(0~57%)와
+   하단 다크 스탯 데크(65~92%) 안전영역에 정보를 정밀 배치한다. */
+
+.wrap {
+  display: grid;
+  font-size: 13px;
+  gap: 10px;
+  justify-items: center;
+  width: 16em;
+}
+
+.wrap[data-size='sm'] {
+  font-size: 10px;
+}
+
+.wrap[data-size='lg'] {
+  font-size: 16px;
+}
+
+.wrap[data-size='fluid'] {
+  font-size: min(16px, calc(100cqi / 16));
+  width: 100%;
+}
+
+/* ── 카드 본체 (2:3 실물 카드 비율) ── */
+.card {
+  --ovr-bg: #334155;
+  --ovr-ink: #ffffff;
+  --ovr-border: rgb(255 255 255 / 0.45);
+  --deck-ink: #f8fafc;
+  --deck-sub: rgb(248 250 252 / 0.68);
+  --deck-line: rgb(255 255 255 / 0.14);
+  --stamp-bg: rgb(255 255 255 / 0.12);
+  --stamp-ink: #e2e8f0;
+  --stamp-border: rgb(255 255 255 / 0.25);
+  --card-shadow:
+    0 2px 5px rgb(15 23 42 / 0.12),
+    0 14px 28px -10px rgb(15 23 42 / 0.3);
+
+  aspect-ratio: 2 / 3;
+  background-color: #16181f;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  border-radius: 0.72em;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    var(--card-shadow);
+  isolation: isolate;
+  max-width: 16em;
+  overflow: hidden;
+  position: relative;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease;
+  width: 100%;
+}
+
+.card[data-fx] {
+  transform: perspective(900px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+}
+
+.card[data-fx][data-tilt='on'] {
+  transition:
+    transform 70ms linear,
+    box-shadow 200ms ease;
+}
+
+@media (hover: hover) {
+  .card:not([data-fx]):has(.open:hover) {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.24),
+      0 6px 14px rgb(15 23 42 / 0.16),
+      0 20px 36px -10px rgb(15 23 42 / 0.38);
+    transform: translateY(-0.24em);
+  }
+
+  .card[data-fx]:has(.open:hover) {
+    transform: perspective(900px) rotateX(var(--rx, 0deg))
+      rotateY(var(--ry, 0deg)) translateY(-0.28em);
+  }
+}
+
+/* 승급 카드 크롬 광택 스윕 */
+.refractor {
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    var(--ref-edge, rgb(255 255 255 / 0.1)) 43%,
+    var(--ref-core, rgb(255 255 255 / 0.45)) 48%,
+    var(--ref-edge, rgb(255 255 255 / 0.1)) 53%,
+    transparent 61%
+  );
+  inset: -12% -65%;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+/* 커서 추적 크롬 반사광 */
+.glare {
+  background:
+    radial-gradient(
+      circle at var(--mx, 50%) var(--my, 35%),
+      rgb(255 255 255 / 0.48) 0%,
+      rgb(255 255 255 / 0.12) 22%,
+      transparent 52%
+    ),
+    var(--glare-prism, linear-gradient(transparent, transparent));
+  inset: 0;
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 200ms ease;
+  z-index: 3;
+}
+
+.card[data-tilt='on'] .glare {
+  opacity: 1;
+}
+
+/* ── 상단 밝은 포트레이트 윈도우 (아트워크 상단 밝은 창 내부에 정밀 배치) ── */
+.window {
+  inset: 7.5% 11.5% 43.5% 11.5%;
+  overflow: hidden;
+  position: absolute;
+  z-index: 1;
+}
+
+/* 좌상단 OVR 배지 — 테두리에서 넉넉히 띄워 배치 */
+.ovrShield {
+  align-items: center;
+  background: var(--ovr-bg);
+  border: 1px solid var(--ovr-border);
+  border-radius: 0.36em;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    0 3px 8px rgb(0 0 0 / 0.28);
+  color: var(--ovr-ink);
+  display: grid;
+  justify-items: center;
+  left: 0.42em;
+  min-width: 2.5em;
+  padding: 0.24em 0.32em 0.22em;
+  position: absolute;
+  top: 0.42em;
+  z-index: 2;
+}
+
+.ovrShield strong {
+  font-family: var(--font-display);
+  font-size: 1.42em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+}
+
+.ovrShield span {
+  font-size: 0.48em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin-top: 0.14em;
+  opacity: 0.8;
+}
+
+/* 우상단 시즌 + 구단 로고 */
+.cornerRight {
+  align-items: flex-end;
+  display: grid;
+  gap: 0.25em;
+  justify-items: end;
+  position: absolute;
+  right: 0.42em;
+  top: 0.42em;
+  z-index: 2;
+}
+
+.seasonTag {
+  background: rgb(15 23 42 / 0.86);
+  border-radius: 0.3em;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.7em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 0.26em 0.44em;
+}
+
+.teamLogo {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.16));
+  height: 1.7em;
+  object-fit: contain;
+  width: 1.7em;
+}
+
+.teamText {
+  background: rgb(255 255 255 / 0.9);
+  border-radius: 0.25em;
+  color: #0f172a;
+  font-size: 0.62em;
+  font-weight: 800;
+  padding: 0.18em 0.36em;
+}
+
+/* 선수 포트레이트 */
+.portraitWrap {
+  align-items: flex-end;
+  display: flex;
+  inset: 0.45em 0.8em 0;
+  justify-content: center;
+  position: absolute;
+  z-index: 1;
+}
+
+.photo {
+  -webkit-mask-composite: source-in;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 7%, #000 100%);
+  display: block;
+  filter: brightness(1.03) contrast(1.04);
+  height: 100%;
+  mask-composite: intersect;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 7%, #000 100%);
+  max-width: 100%;
+  mix-blend-mode: multiply;
+  object-fit: contain;
+  object-position: center bottom;
+  width: auto;
+}
+
+.ownedBadge {
+  background: rgb(12 16 24 / 0.88);
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 999px;
+  bottom: 0.3em;
+  color: #ffffff;
+  font-size: 0.62em;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0.28em 0.56em;
+  position: absolute;
+  right: 0.25em;
+  z-index: 2;
+}
+
+/* ── 하단 다크 새틴 스탯 데크 (테두리에서 충분한 여백 확보) ── */
+.deck {
+  align-content: space-between;
+  color: var(--deck-ink);
+  display: grid;
+  inset: 63.5% 11.5% 8.5% 11.5%;
+  padding: 0.35em 0.35em 0.25em;
+  position: absolute;
+  z-index: 2;
+}
+
+.plateHead {
+  align-items: center;
+  display: flex;
+  gap: 0.42em;
+}
+
+.teamBar {
+  align-self: stretch;
+  background: var(--card-team-color);
+  border-radius: 2px;
+  flex: none;
+  width: 0.22em;
+}
+
+.identity {
+  display: grid;
+  flex: 1;
+  gap: 0.06em;
+  min-width: 0;
+}
+
+.nameLine {
+  align-items: baseline;
+  display: flex;
+  gap: 0.26em;
+  min-width: 0;
+}
+
+.nameLine strong {
+  font-size: 1.08em;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameLine span {
+  color: var(--deck-sub);
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.posLine {
+  color: var(--deck-sub);
+  font-size: 0.64em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.tierStamp {
+  background: var(--stamp-bg);
+  border: 1px solid var(--stamp-border);
+  border-radius: 0.28em;
+  color: var(--stamp-ink);
+  flex: none;
+  font-size: 0.52em;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  padding: 0.32em 0.46em;
+}
+
+.stats {
+  border-bottom: 1px solid var(--deck-line);
+  border-top: 1px solid var(--deck-line);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0.38em 0;
+}
+
+.stats div {
+  display: grid;
+  gap: 0.08em;
+  justify-items: center;
+}
+
+.stats div + div {
+  border-left: 1px solid var(--deck-line);
+}
+
+.stats dd {
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.stats dt {
+  color: var(--deck-sub);
+  font-size: 0.6em;
+  font-weight: 700;
+}
+
+.noStats {
+  border-bottom: 1px solid var(--deck-line);
+  border-top: 1px solid var(--deck-line);
+  color: var(--deck-sub);
+  font-size: 0.74em;
+  font-weight: 700;
+  margin: 0;
+  padding: 0.42em 0;
+  text-align: center;
+}
+
+.noStats[data-state='loading'] {
+  animation: card-loading 1.4s ease-in-out infinite;
+}
+
+@keyframes card-loading {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.footer {
+  color: var(--deck-sub);
+  font-size: 0.62em;
+  font-weight: 700;
+  margin: 0;
+  text-align: center;
+}
+
+.open {
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+  inset: 0;
+  padding: 0;
+  position: absolute;
+  z-index: 4;
+}
+
+.open:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -4px;
+}
+
+/* =====================================================================
+   7단계 전용 아트워크 프레임 & 계급별 OVR 실드·타이포 매핑
+   ===================================================================== */
+
+/* 1. 노멀(기록 없음) — 단순 매트 스톤 기본 카드 */
+.card[data-tier='plain'] {
+  background: linear-gradient(
+    180deg,
+    #f8fafc 0 58%,
+    #cbd5e1 58% 60%,
+    #1e293b 60% 100%
+  );
+  border: 0.45em solid #d6dbe3;
+  --ovr-bg: #64748b;
+}
+
+.card[data-tier='plain'] .window {
+  inset: 2% 4% 43% 4%;
+}
+
+.card[data-tier='plain'] .deck {
+  inset: 63% 6% 5% 6%;
+}
+
+/* 2. 브론즈(69점 이하) */
+.card[data-tier='bronze'] {
+  background-image: url('/images/cards/bronze.webp');
+  --ovr-bg: linear-gradient(160deg, #8c6042 0%, #4d311e 100%);
+  --ovr-border: rgb(235 206 182 / 0.6);
+  --deck-ink: #f7efe8;
+  --deck-sub: rgb(242 224 208 / 0.68);
+  --stamp-bg: rgb(196 148 112 / 0.18);
+  --stamp-ink: #e5c3a6;
+  --stamp-border: rgb(196 148 112 / 0.44);
+  --window-bottom: 43%;
+}
+
+.card[data-tier='bronze'] .window {
+  inset: 5.5% 7.5% 43.5% 7.5%;
+}
+
+.card[data-tier='bronze'] .deck {
+  inset: 60.5% 9.5% 7.5% 9.5%;
+}
+
+/* 3. 실버(70~79점) */
+.card[data-tier='silver'] {
+  background-image: url('/images/cards/silver.webp');
+  --ovr-bg: linear-gradient(160deg, #5d6a7c 0%, #2a3342 100%);
+  --ovr-border: rgb(232 238 246 / 0.78);
+  --deck-ink: #f1f5f9;
+  --deck-sub: rgb(216 226 238 / 0.68);
+  --stamp-bg: rgb(216 226 238 / 0.14);
+  --stamp-ink: #dbe4ef;
+  --stamp-border: rgb(216 226 238 / 0.38);
+}
+
+.card[data-tier='silver'] .window {
+  inset: 6.5% 8.5% 41.5% 8.5%;
+}
+
+.card[data-tier='silver'] .deck {
+  inset: 64.5% 10.5% 8% 10.5%;
+}
+
+/* 4. 골드(80점 이상) — 리치 24K 골드 */
+.card[data-tier='gold'] {
+  background-image: url('/images/cards/gold.webp?v=2');
+  --ovr-bg: linear-gradient(160deg, #d49b1a 0%, #7c5206 100%);
+  --ovr-ink: #fffdf5;
+  --ovr-border: rgb(255 240 185 / 0.9);
+  --deck-ink: #fffaf0;
+  --deck-sub: rgb(246 228 182 / 0.72);
+  --deck-line: rgb(230 186 76 / 0.22);
+  --stamp-bg: rgb(230 186 76 / 0.2);
+  --stamp-ink: #fde68a;
+  --stamp-border: rgb(230 186 76 / 0.58);
+  --card-shadow:
+    0 3px 8px rgb(82 54 6 / 0.2),
+    0 16px 32px -10px rgb(120 82 10 / 0.34);
+}
+
+.card[data-tier='gold'] .window {
+  inset: 6% 8% 42.5% 8%;
+}
+
+.card[data-tier='gold'] .deck {
+  inset: 63% 10% 7.5% 10%;
+}
+
+.card[data-tier='gold'] .ovrShield {
+  border-radius: 0.36em 0.36em 0.85em 0.85em;
+  padding-bottom: 0.34em;
+}
+
+/* 5. 플래티넘(대표 + 직관 5회) — 루미너스 에메랄드-틸 크롬 */
+.card[data-tier='platinum'] {
+  background-image: url('/images/cards/platinum.webp?v=2');
+  --ovr-bg: linear-gradient(160deg, #149689 0%, #093d3a 100%);
+  --ovr-ink: #f0fdfa;
+  --ovr-border: rgb(180 248 238 / 0.92);
+  --deck-ink: #eefcf9;
+  --deck-sub: rgb(186 238 230 / 0.72);
+  --deck-line: rgb(74 206 192 / 0.22);
+  --stamp-bg: rgb(45 212 191 / 0.22);
+  --stamp-ink: #99f6e4;
+  --stamp-border: rgb(110 236 222 / 0.58);
+  --ref-edge: rgb(153 246 228 / 0.2);
+  --ref-core: rgb(255 255 255 / 0.6);
+  --card-shadow:
+    0 4px 10px rgb(8 54 52 / 0.24),
+    0 18px 34px -10px rgb(16 112 104 / 0.36);
+}
+
+.card[data-tier='platinum'] .window {
+  inset: 5.5% 8% 46% 8%;
+}
+
+.card[data-tier='platinum'] .deck {
+  inset: 60% 10% 7.5% 10%;
+}
+
+.card[data-tier='platinum'] .ovrShield {
+  border-radius: 0.36em 0.36em 0.88em 0.88em;
+  padding-bottom: 0.36em;
+}
+
+/* 6. 다이아(대표 + 직관 10회) — 사파이어·아이스 크리스탈 */
+.card[data-tier='diamond'] {
+  background-image: url('/images/cards/diamond.webp?v=2');
+  --ovr-bg: linear-gradient(155deg, #2b73e0 0%, #152d78 58%, #0b163d 100%);
+  --ovr-ink: #f5faff;
+  --ovr-border: rgb(216 238 255 / 0.96);
+  --deck-ink: #f1f7ff;
+  --deck-sub: rgb(196 220 250 / 0.74);
+  --deck-line: rgb(110 175 248 / 0.24);
+  --stamp-bg: rgb(56 152 248 / 0.24);
+  --stamp-ink: #dbeeff;
+  --stamp-border: rgb(165 212 255 / 0.68);
+  --ref-edge: rgb(165 218 255 / 0.24);
+  --ref-core: rgb(255 255 255 / 0.74);
+  --glare-prism: conic-gradient(
+    from 0deg at var(--mx, 50%) var(--my, 35%),
+    rgb(120 190 255 / 0.26),
+    rgb(165 150 250 / 0.22),
+    rgb(235 246 255 / 0.28),
+    rgb(120 190 255 / 0.26)
+  );
+  --card-shadow:
+    0 4px 12px rgb(12 28 78 / 0.28),
+    0 18px 36px -10px rgb(34 86 188 / 0.42);
+}
+
+.card[data-tier='diamond'] .window {
+  inset: 6.5% 9.5% 44% 9.5%;
+}
+
+.card[data-tier='diamond'] .deck {
+  inset: 63.5% 11.5% 8.5% 11.5%;
+}
+
+.card[data-tier='diamond'] .ovrShield {
+  background: var(--ovr-border);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(18% 0, 82% 0, 100% 20%, 100% 72%, 50% 100%, 0 72%, 0 20%);
+  padding: 0.32em 0.42em 0.46em;
+}
+
+.card[data-tier='diamond'] .ovrShield::before {
+  background: var(--ovr-bg);
+  clip-path: polygon(18% 0, 82% 0, 100% 20%, 100% 72%, 50% 100%, 0 72%, 0 20%);
+  content: '';
+  inset: 1.5px;
+  position: absolute;
+  z-index: -1;
+}
+
+/* 7. 레전드(대표 + 직관 20회) — 포지드 카본 옵시디언 × 24K 골드 × 로열 바이올렛 */
+.card[data-tier='legend'] {
+  background-image: url('/images/cards/legend.webp?v=2');
+  --ovr-bg: linear-gradient(160deg, #1b1526 0%, #09070f 100%);
+  --ovr-ink: #f8df94;
+  --ovr-border: #eab949;
+  --deck-ink: #fcf5e3;
+  --deck-sub: rgb(236 214 166 / 0.74);
+  --deck-line: rgb(234 185 73 / 0.24);
+  --stamp-bg: linear-gradient(135deg, #f3cd66 0%, #b8821c 100%);
+  --stamp-ink: #120d03;
+  --stamp-border: #fff3c4;
+  --ref-edge: rgb(248 220 140 / 0.24);
+  --ref-core: rgb(255 250 232 / 0.75);
+  --glare-prism: conic-gradient(
+    from 0deg at var(--mx, 50%) var(--my, 35%),
+    rgb(248 214 125 / 0.28),
+    rgb(180 120 255 / 0.24),
+    rgb(255 255 255 / 0.24),
+    rgb(248 214 125 / 0.28)
+  );
+  --card-shadow:
+    0 5px 14px rgb(0 0 0 / 0.42),
+    0 20px 38px -10px rgb(92 48 148 / 0.44);
+}
+
+.card[data-tier='legend'] .window {
+  inset: 7.5% 11% 44.5% 11%;
+}
+
+.card[data-tier='legend'] .deck {
+  inset: 65.5% 12.5% 8.5% 12.5%;
+}
+
+.card[data-tier='legend'] .ovrShield {
+  background: var(--ovr-border);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(
+    0 14%,
+    24% 0,
+    50% 12%,
+    76% 0,
+    100% 14%,
+    100% 74%,
+    50% 100%,
+    0 74%
+  );
+  padding: 0.4em 0.42em 0.46em;
+}
+
+.card[data-tier='legend'] .ovrShield::before {
+  background: var(--ovr-bg);
+  clip-path: polygon(
+    0 14%,
+    24% 0,
+    50% 12%,
+    76% 0,
+    100% 14%,
+    100% 74%,
+    50% 100%,
+    0 74%
+  );
+  content: '';
+  inset: 1.5px;
+  position: absolute;
+  z-index: -1;
+}
+
+.card[data-tier='legend'] .nameLine strong {
+  -webkit-background-clip: text;
+  background: linear-gradient(180deg, #fff9e6 0%, #ecd38e 52%, #bd9140 100%);
+  background-clip: text;
+  color: transparent;
+}
+
+/* ── 승급 카드 광택 애니메이션 ── */
+@media (prefers-reduced-motion: no-preference) {
+  .refractor {
+    animation: refractor-sweep 4.8s ease-in-out infinite;
+  }
+
+  .card[data-tier='legend'] .refractor {
+    animation-duration: 4.2s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noStats[data-state='loading'] {
+    animation: none;
+  }
+
+  .card {
+    transition: none;
+  }
+}
+
+@keyframes refractor-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(50%);
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: translateX(50%);
+  }
+}

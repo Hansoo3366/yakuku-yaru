@@ -13,6 +13,14 @@ import {
 import { reconcileAttendanceScoresForUser } from '../attendance/attendance-reconcile.js';
 import { findTeamById } from '../teams/team.repository.js';
 import {
+  addPlayerCard,
+  listPlayerCards,
+  parseKboPlayerId,
+  parseVariant,
+  removePlayerCard,
+  setFeaturedCards,
+} from '../player-cards/player-card.service.js';
+import {
   findUserByNickname,
   findUserById,
   toPublicUser,
@@ -38,6 +46,14 @@ const profileUpdateRateLimit = rateLimit({
   scope: 'users:profile-update',
   windowMs: 10 * 60 * 1000,
   max: 20,
+});
+
+/** 선수 카드 담기·삭제·대표 설정. 연달아 누르는 일이 많아 프로필 수정보다 넉넉하게 둔다. */
+const playerCardRateLimit = rateLimit({
+  scope: 'users:player-cards',
+  windowMs: 60 * 1000,
+  max: 60,
+  message: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
 });
 
 const profilePhotoRateLimit = rateLimit({
@@ -160,6 +176,62 @@ meRouter.patch(
 
       res.json({
         user: toPublicUser(user),
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+meRouter.get('/player-cards', authenticate, async (req, res, next) => {
+  try {
+    res.json({ items: await listPlayerCards(req.user?.id ?? 0) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+meRouter.post(
+  '/player-cards',
+  authenticate,
+  playerCardRateLimit,
+  async (req, res, next) => {
+    try {
+      res
+        .status(201)
+        .json({ items: await addPlayerCard(req.user?.id ?? 0, req.body) });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+meRouter.put(
+  '/player-cards/featured',
+  authenticate,
+  playerCardRateLimit,
+  async (req, res, next) => {
+    try {
+      const { cards } = req.body as { cards?: unknown };
+      res.json({ items: await setFeaturedCards(req.user?.id ?? 0, cards) });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+meRouter.delete(
+  '/player-cards/:kboPlayerId',
+  authenticate,
+  playerCardRateLimit,
+  async (req, res, next) => {
+    try {
+      res.json({
+        items: await removePlayerCard(
+          req.user?.id ?? 0,
+          parseKboPlayerId(req.params.kboPlayerId),
+          parseVariant(req.query.variant),
+        ),
       });
     } catch (error) {
       next(error);

@@ -1,0 +1,84 @@
+/* KBO 기록 표. FA 기록 팝업과 선수 카드 상세에서 함께 쓴다. */
+.record-table-wrap {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.record-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  min-width: 100%;
+  white-space: nowrap;
+}
+
+.record-table th,
+.record-table td {
+  border-bottom: 1px solid var(--color-line);
+  padding: 9px 12px;
+  text-align: right;
+}
+
+.record-table thead th {
+  background: var(--color-surface-soft);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.record-table thead th .stat-term {
+  justify-content: flex-end;
+}
+
+.record-table thead th .stat-term-info {
+  height: 14px;
+  width: 14px;
+}
+
+.record-table :is(thead, tbody, tfoot) th:first-child {
+  background: var(--color-paper);
+  left: 0;
+  position: sticky;
+  text-align: left;
+}
+
+.record-table thead th:first-child {
+  background: var(--color-surface-soft);
+}
+
+.record-table tbody th {
+  font-weight: 700;
+}
+
+.record-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.record-table tfoot > tr > * {
+  background: var(--color-surface-soft);
+  border-bottom: 0;
+  border-top: 1px solid var(--color-line-strong);
+  font-weight: 800;
+}
+
+.record-table tfoot th:first-child {
+  background: var(--color-surface-soft);
+}
+
+/* 고른 시즌 줄 */
+.record-table tbody tr[data-selectable],
+.record-table tfoot[data-selectable] {
+  cursor: pointer;
+}
+
+.record-table tbody tr[data-selectable]:hover > *,
+.record-table tfoot[data-selectable]:hover > tr > * {
+  background: var(--color-surface-soft);
+}
+
+.record-table tbody tr[data-active] > *,
+.record-table tfoot[data-active] > tr > * {
+  background: var(--color-ticket-gold-soft, #fff4d6);
+}

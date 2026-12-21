@@ -1,0 +1,63 @@
+.wrap {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.track {
+  background: var(--color-line);
+  border-radius: 999px;
+  height: 6px;
+  overflow: hidden;
+  position: relative;
+}
+
+.fill {
+  background: linear-gradient(90deg, #8c97a6, #c9d3de);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
+.wrap[data-stage='platinum'] .fill {
+  background: linear-gradient(90deg, #0a3936, #3a9e90);
+}
+
+.wrap[data-stage='diamond'] .fill {
+  background: linear-gradient(90deg, #102552, #4f7fd1);
+}
+
+.wrap[data-stage='legend'] .fill {
+  background: linear-gradient(90deg, #8a6518, #e9c66a);
+}
+
+/* 승급 지점 표시 */
+.mark {
+  background: var(--color-paper);
+  height: 100%;
+  position: absolute;
+  top: 0;
+  width: 2px;
+}
+
+.text {
+  color: var(--color-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+  text-align: center;
+}
+
+.wrap[data-compact] .text {
+  font-size: 11px;
+}
+
+.hint {
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  text-align: center;
+}

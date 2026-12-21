@@ -1125,6 +1125,56 @@ async function addUserBio() {
   }
 }
 
+/**
+ * 선수 카드 컬렉션. 은퇴·이적 선수도 담을 수 있게 players 테이블에 묶지 않고,
+ * 담을 때의 KBO 정보(이름·마지막 팀·포지션·사진)를 그대로 저장한다.
+ * variant는 같은 선수의 시즌 카드("2017")와 통산 카드("career")를 구분한다.
+ * 담을 때의 기록(overall·games·stats_json)도 같이 저장해 KBO가 안 될 때도 카드가 보인다.
+ */
+async function addPlayerCards() {
+  await db.execute(
+    `CREATE TABLE IF NOT EXISTS user_player_cards (
+       user_id BIGINT UNSIGNED NOT NULL,
+       kbo_player_id VARCHAR(64) NOT NULL,
+       variant VARCHAR(20) NOT NULL,
+       season SMALLINT UNSIGNED NULL,
+       player_name VARCHAR(50) NOT NULL,
+       team_label VARCHAR(20) NULL,
+       team_id BIGINT UNSIGNED NULL,
+       position VARCHAR(20) NULL,
+       back_number VARCHAR(10) NULL,
+       birth_date DATE NULL,
+       profile_image_url VARCHAR(500) NULL,
+       is_retired BOOLEAN NOT NULL DEFAULT FALSE,
+       overall TINYINT UNSIGNED NULL,
+       games INT UNSIGNED NOT NULL DEFAULT 0,
+       stats_json JSON NULL,
+       featured_order TINYINT UNSIGNED NULL,
+       acquired_via VARCHAR(20) NOT NULL DEFAULT 'search',
+       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+       PRIMARY KEY (user_id, kbo_player_id, variant),
+       KEY idx_user_player_cards_player (kbo_player_id),
+       KEY idx_user_player_cards_featured (user_id, featured_order),
+       CONSTRAINT fk_user_player_cards_user
+         FOREIGN KEY (user_id) REFERENCES users(id)
+         ON DELETE CASCADE,
+       CONSTRAINT fk_user_player_cards_team
+         FOREIGN KEY (team_id) REFERENCES teams(id)
+         ON DELETE SET NULL
+     )`,
+  );
+
+  // 선수마다 시즌·통산 카드 목록(기록·그해 사진) 캐시. 여러 사람이 같이 쓴다.
+  await db.execute(
+    `CREATE TABLE IF NOT EXISTS kbo_player_card_seasons (
+       kbo_player_id VARCHAR(64) NOT NULL PRIMARY KEY,
+       role VARCHAR(10) NOT NULL,
+       cards_json JSON NOT NULL,
+       fetched_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+     )`,
+  );
+}
+
 async function addForeignPlayerAmounts() {
   for (const column of [
     'total_amount',
@@ -1226,6 +1276,7 @@ const MIGRATIONS: readonly Migration[] = [
   },
   { id: '0010_foreign_player_amounts', up: addForeignPlayerAmounts },
   { id: '0011_user_bio', up: addUserBio },
+  { id: '0012_player_cards', up: addPlayerCards },
 ];
 
 const MIGRATION_LOCK_NAME = 'yakuku_yaru_migrations';

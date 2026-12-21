@@ -28,7 +28,7 @@ import {
 import { formatKboChampionshipLabel } from '@/lib/kbo-championship-history';
 import { getPlayerProfileImageSrc } from '@/lib/player-image';
 import { getTeamLogoSrc } from '@/lib/team-logo';
-import { FreeAgentRecordDialog } from './FreeAgentRecordDialog';
+import { PlayerDetailDialog } from './PlayerDetailDialog';
 import { isIntegratedChampion } from './PostseasonBracket';
 
 /* ---------- 우승 배너 ---------- */
@@ -740,7 +740,7 @@ export function FreeAgentBoard({
       ) : null}
 
       {opened ? (
-        <FreeAgentRecordDialog
+        <PlayerDetailDialog
           freeAgent={opened}
           onClose={() => setOpened(null)}
         />

@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  getPlayerCardSummary,
+  listPlayerCards,
+} from '../player-cards/player-card.service.js';
+import {
   authenticate,
   optionalAuthenticate,
 } from '../../middleware/authenticate.js';
@@ -110,16 +114,18 @@ userRouter.get(
         throw new HttpError(404, 'USER_NOT_FOUND', '팬을 찾을 수 없습니다.');
       }
 
-      const [stats, recentPosts, sharedAttendanceCount] = await Promise.all([
-        getAttendanceStats(userId),
-        listRecentPostsByUser(userId),
-        req.user?.id
-          ? countSharedAttendanceGames({
-              firstUserId: userId,
-              secondUserId: req.user.id,
-            })
-          : Promise.resolve(0),
-      ]);
+      const [stats, recentPosts, sharedAttendanceCount, playerCards] =
+        await Promise.all([
+          getAttendanceStats(userId),
+          listRecentPostsByUser(userId),
+          req.user?.id
+            ? countSharedAttendanceGames({
+                firstUserId: userId,
+                secondUserId: req.user.id,
+              })
+            : Promise.resolve(0),
+          getPlayerCardSummary(userId),
+        ]);
 
       res.json({
         fan: {
@@ -137,7 +143,37 @@ userRouter.get(
           },
           sharedAttendanceCount,
           recentPosts,
+          featuredCards: playerCards.featuredCards,
+          cardCount: playerCards.cardCount,
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+/** 공개 프로필의 "컬렉션 전체 보기" */
+userRouter.get(
+  '/:userId/player-cards',
+  optionalAuthenticate,
+  async (req, res, next) => {
+    try {
+      const userId = parsePositiveInt(req.params.userId, 0);
+      const summary = userId
+        ? await findFanSummaryById({
+            userId,
+            viewerUserId: req.user?.id ?? null,
+          })
+        : null;
+
+      if (!summary) {
+        throw new HttpError(404, 'USER_NOT_FOUND', '팬을 찾을 수 없습니다.');
+      }
+
+      res.json({
+        fan: { id: summary.id, nickname: summary.nickname },
+        items: await listPlayerCards(userId),
       });
     } catch (error) {
       next(error);

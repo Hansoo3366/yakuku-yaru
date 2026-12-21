@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import { SIGNED_IN_COOKIE_NAME } from '@/lib/auth-cookie-name';
 import { AppFooter, AppHeader } from '@/components/AppChrome';
+import { ToastViewport } from '@/components/ToastViewport';
 import { AppProviders } from '@/components/AppProviders';
 import { BottomNav } from '@/components/BottomNav';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
@@ -369,6 +370,7 @@ export default async function RootLayout({
           {children}
           <BottomNav />
           <AppFooter />
+          <ToastViewport />
           <ServiceWorkerRegister />
           <SiteGuide />
         </AppProviders>

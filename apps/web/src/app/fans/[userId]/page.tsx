@@ -4,7 +4,10 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { PlayerCard } from '@/components/PlayerCard';
+import { PlayerDetailDialog } from '@/components/PlayerDetailDialog';
+import { cardKey, type PlayerCard as PlayerCardData } from '@/lib/player-api';
 import { AdminBadge } from '@/components/AdminBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { FanFollowButton } from '@/components/FanFollowButton';
@@ -23,6 +26,7 @@ export default function FanProfilePage() {
   const token = useAuthStore((state) => state.token);
   const profileQuery = useFanProfileQuery(userId, token);
   const fan = profileQuery.data?.fan ?? null;
+  const [openCard, setOpenCard] = useState<PlayerCardData | null>(null);
 
   if (profileQuery.isLoading) {
     return (
@@ -141,6 +145,49 @@ export default function FanProfilePage() {
             <strong>{fan.stats.winRate}%</strong>
           </div>
         </section>
+
+        {fan.cardCount || fan.isSelf ? (
+          <section>
+            <div className={styles.sectionHead}>
+              <h2>대표 선수 카드</h2>
+              {fan.cardCount ? (
+                <Link href={`/fans/${fan.id}/cards`}>
+                  컬렉션 {fan.cardCount}장 전체 보기 →
+                </Link>
+              ) : null}
+            </div>
+            {fan.featuredCards?.length ? (
+              <ul className={styles.cardRow}>
+                {fan.featuredCards.map((card) => (
+                  <li key={cardKey(card)}>
+                    <PlayerCard card={card} onOpen={() => setOpenCard(card)} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.cardEmpty}>
+                {fan.isSelf ? (
+                  <>
+                    설정된 대표 카드가 없습니다.{' '}
+                    <Link href={fan.cardCount ? '/players?tab=collection' : '/players'}>
+                      {fan.cardCount ? '대표 카드 설정 →' : '선수 카드 찾기 →'}
+                    </Link>
+                  </>
+                ) : (
+                  '설정된 대표 카드가 없습니다.'
+                )}
+              </p>
+            )}
+            {openCard ? (
+              <PlayerDetailDialog
+                initialCard={openCard}
+          initialVariant={openCard.variant}
+                onClose={() => setOpenCard(null)}
+                player={openCard}
+              />
+            ) : null}
+          </section>
+        ) : null}
 
         {fan.stats.titles.length ? (
           <section>

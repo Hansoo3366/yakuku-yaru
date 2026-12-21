@@ -23,6 +23,7 @@ const primaryLinks: Array<{
   { href: '/', label: '홈', exact: true },
   { href: '/calendar', label: '캘린더' },
   { href: '/cheers', label: '응원가' },
+  { href: '/players', label: '선수 카드' },
   { href: '/posts', label: '팬 라운지' },
   { href: '/fans', label: '팬 찾기' },
   { href: '/stadiums', label: '구장 정보' },
@@ -181,6 +182,7 @@ export function AppFooter() {
           <Link href="/standings">순위</Link>
           <Link href="/schedule">월별 일정표</Link>
           <Link href="/cheers">응원가</Link>
+          <Link href="/players">선수 카드</Link>
           <Link href="/posts">팬 라운지</Link>
           <Link href="/fans">팬 찾기</Link>
           <Link href="/stadiums">구장 정보</Link>
