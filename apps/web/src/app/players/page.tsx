@@ -13,7 +13,8 @@ export default async function PlayersPage({
   const initialTab: PlayersTab = tab === 'collection' ? 'collection' : 'all';
   const [teams, firstPage] = await Promise.all([
     listPublicTeams(),
-    requestPublic<PlayerCatalogPage>('/players?page=1&sort=score&position=all', 60),
+    // 초기 워밍 중 pending 응답이 60초 동안 고정되지 않도록 매 요청 최신 DB 캐시를 읽는다.
+    requestPublic<PlayerCatalogPage>('/players?page=1&sort=score&position=all', 0),
   ]);
 
   return (

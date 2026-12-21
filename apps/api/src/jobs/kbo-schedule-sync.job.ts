@@ -8,11 +8,14 @@ import {
   getCurrentStoveLeagueYear,
   syncKboFreeAgents,
 } from '../modules/free-agents/sync-free-agents.js';
+import { syncActivePlayerCards } from '../modules/player-cards/player-card.service.js';
 
 const KST_TIME_ZONE = 'Asia/Seoul';
+const PLAYER_CARDS_CRON = '30 4 * * *';
 
 let isRunning = false;
 let isProjectionRunning = false;
+let isPlayerCardsRunning = false;
 
 async function runGuarded(mode: 'week' | 'today') {
   if (isRunning) {
@@ -68,6 +71,36 @@ async function runProjectionGuarded() {
     );
   } finally {
     isProjectionRunning = false;
+  }
+}
+
+async function runPlayerCardsGuarded(onlyMissing: boolean) {
+  if (isPlayerCardsRunning) {
+    console.warn('[kbo-player-cards] 선수 카드 동기화가 이미 실행 중이라 건너뜁니다.');
+    return;
+  }
+
+  isPlayerCardsRunning = true;
+
+  try {
+    const result = await syncActivePlayerCards({
+      onlyMissing,
+      onProgress: (done, total, name, ok) => {
+        if (done % 50 === 0 || done === total || !ok) {
+          console.log(
+            `[kbo-player-cards] ${done}/${total} ${name}${ok ? '' : ' 실패'}`,
+          );
+        }
+      },
+    });
+
+    if (result.total > 0) {
+      console.log(
+        `[kbo-player-cards] 완료 — 대상 ${result.total}명, 저장 ${result.saved}명, 실패 ${result.failed}명`,
+      );
+    }
+  } finally {
+    isPlayerCardsRunning = false;
   }
 }
 
@@ -142,6 +175,31 @@ export function startKboScheduleSyncJob() {
       `[kbo-projection] 시즌 예상 순위 저장 등록 (${env.kboSync.projectionCron}, ${KST_TIME_ZONE})`,
     );
   }
+
+  cron.schedule(
+    PLAYER_CARDS_CRON,
+    () => {
+      void runPlayerCardsGuarded(false).catch((error) => {
+        console.error('[kbo-player-cards] 일일 선수 카드 동기화 실패', error);
+        notifyError({
+          source: 'kbo-player-cards:cron',
+          title: '일일 선수 카드 동기화 실패',
+          error,
+        });
+      });
+    },
+    { timezone: KST_TIME_ZONE },
+  );
+  console.log(
+    `[kbo-player-cards] 일일 선수 카드 동기화 등록 (${PLAYER_CARDS_CRON}, ${KST_TIME_ZONE})`,
+  );
+
+  // 기동 직후 아직 한 번도 적재되지 않은 현역 선수 카드가 있으면 백그라운드로 1회 자동 적재한다.
+  setTimeout(() => {
+    void runPlayerCardsGuarded(true).catch((error) => {
+      console.error('[kbo-player-cards] 초기 선수 카드 적재 실패', error);
+    });
+  }, 15_000);
 
   if (env.kboSync.onStart) {
     const delayMs = env.kboSync.startDelayMs;
