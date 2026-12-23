@@ -12,7 +12,8 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { ApiError } from '@/lib/api';
+import { ApiError, isAuthFailure } from '@/lib/api';
+import { notifyAuthExpired } from '@/lib/auth';
 import {
   BIO_MAX_LENGTH,
   PROFILE_PHOTO_ACCEPT,
@@ -94,11 +95,11 @@ export default function MyPage() {
   }, [meQuery.data?.user, setStoredUser]);
 
   useEffect(() => {
-    if (meQuery.isError) {
-      clearSession();
+    if (meQuery.isError && isAuthFailure(meQuery.error)) {
+      notifyAuthExpired();
       router.replace('/');
     }
-  }, [clearSession, meQuery.isError, router]);
+  }, [meQuery.error, meQuery.isError, router]);
 
   const favoriteTeam = teams.find((team) => team.id === user?.favoriteTeamId);
   useTeamTheme(favoriteTeam?.primaryColor ?? null);

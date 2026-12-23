@@ -19,6 +19,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { PASSWORD_MAX_LENGTH } from '@/lib/user-input';
 
 const SAVED_EMAIL_STORAGE_KEY = 'yakuku.savedEmail';
+const KEEP_SIGNED_IN_PREF_KEY = 'yakuku.keepSignedInPref';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function LoginPage() {
   const setSession = useAuthStore((state) => state.setSession);
   const [errorMessage, setErrorMessage] = useState('');
   const [rememberEmail, setRememberEmail] = useState(false);
-  const [keepSignedIn, setKeepSignedIn] = useState(false);
+  const [keepSignedIn, setKeepSignedIn] = useState(true);
   const {
     formState: { errors, isSubmitting },
     handleSubmit,
@@ -44,6 +45,11 @@ export default function LoginPage() {
     if (savedEmail) {
       setValue('email', savedEmail, { shouldValidate: false });
       setRememberEmail(true);
+    }
+
+    const savedKeepPref = window.localStorage.getItem(KEEP_SIGNED_IN_PREF_KEY);
+    if (savedKeepPref === '0') {
+      setKeepSignedIn(false);
     }
   }, [setValue]);
 
@@ -63,8 +69,12 @@ export default function LoginPage() {
       } else {
         window.localStorage.removeItem(SAVED_EMAIL_STORAGE_KEY);
       }
+      window.localStorage.setItem(
+        KEEP_SIGNED_IN_PREF_KEY,
+        keepSignedIn ? '1' : '0',
+      );
 
-      setSession({ user: response.user });
+      setSession({ user: response.user, rememberMe: keepSignedIn });
       queryClient.setQueryData(queryKeys.me(COOKIE_SESSION_TOKEN), {
         user: response.user,
       });

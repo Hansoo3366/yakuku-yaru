@@ -27,6 +27,8 @@ import {
   getWeekStart,
 } from '@/lib/calendar-range';
 import { useMediaQuery } from '@/lib/use-media-query';
+import { isAuthFailure } from '@/lib/api';
+import { notifyAuthExpired } from '@/lib/auth';
 import { useAuthStore } from '@/lib/auth-store';
 import {
   type CalendarScheduleFilter,
@@ -70,11 +72,10 @@ export default function CalendarPage() {
   const isMobile = useMediaQuery('(max-width: 720px)');
   const token = useAuthStore((state) => state.token);
   const storedUser = useAuthStore((state) => state.user);
-  const clearSession = useAuthStore((state) => state.clearSession);
   const meQuery = useMeQuery(token);
   const user = meQuery.data?.user ?? storedUser;
   const favoriteTeamId = user?.favoriteTeamId ?? null;
-  const isAuthed = Boolean(token && user && !meQuery.isError);
+  const isAuthed = Boolean(token && user && !isAuthFailure(meQuery.error));
   const effectiveScheduleFilter: CalendarScheduleFilter = isAuthed
     ? scheduleFilter
     : 'all';
@@ -84,10 +85,10 @@ export default function CalendarPage() {
   const effectiveFavoriteTeamId = isAuthed ? favoriteTeamId : null;
 
   useEffect(() => {
-    if (meQuery.isError) {
-      clearSession();
+    if (meQuery.isError && isAuthFailure(meQuery.error)) {
+      notifyAuthExpired();
     }
-  }, [clearSession, meQuery.isError]);
+  }, [meQuery.error, meQuery.isError]);
 
   useEffect(() => {
     if (!effectiveFavoriteTeamId && outcomeFilter !== 'all') {

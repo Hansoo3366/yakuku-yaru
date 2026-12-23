@@ -29,10 +29,17 @@ function setSignedInCookie(res: Response, maxAge: number | undefined) {
   res.cookie(SIGNED_IN_COOKIE_NAME, '1', { ...signedInCookieOptions, maxAge });
 }
 
-/** 표시 쿠키가 생기기 전부터 로그인해 있던 세션에도 표시를 붙인다. */
-export function ensureSignedInCookie(req: Request, res: Response) {
+/** 표시 쿠키가 빠졌을 때 리프레시 세션의 로그인 유지 기간에 맞춰 다시 붙인다. */
+export function ensureSignedInCookie(
+  req: Request,
+  res: Response,
+  options?: { rememberMe: boolean; expiresAt: Date } | null,
+) {
   if (!readCookieHeader(req.headers.cookie, SIGNED_IN_COOKIE_NAME)) {
-    setSignedInCookie(res, undefined);
+    const maxAge = options?.rememberMe
+      ? Math.max(0, options.expiresAt.getTime() - Date.now())
+      : undefined;
+    setSignedInCookie(res, maxAge);
   }
 }
 

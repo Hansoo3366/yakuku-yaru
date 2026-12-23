@@ -5,7 +5,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { setRootAuthState } from '@/lib/auth';
+import { isAuthFailure } from '@/lib/api';
+import { notifyAuthExpired, setRootAuthState } from '@/lib/auth';
 import { useAuthStore } from '@/lib/auth-store';
 import { useMeQuery, useTeamsQuery } from '@/lib/queries';
 import { useTeamTheme } from '@/lib/team-theme';
@@ -62,10 +63,11 @@ export function AppHeader() {
   }, [meQuery.data?.user, setUser, token]);
 
   useEffect(() => {
-    if (meQuery.isError) {
-      clearSession();
+    // 배포 중 503·네트워크 끊김 등 일시 오류에서 /auth/logout 을 호출해 30일 세션을 날리지 않는다.
+    if (meQuery.isError && isAuthFailure(meQuery.error)) {
+      notifyAuthExpired();
     }
-  }, [clearSession, meQuery.isError]);
+  }, [meQuery.error, meQuery.isError]);
 
   function handleLogout() {
     clearSession();

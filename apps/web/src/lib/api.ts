@@ -18,6 +18,12 @@ export class ApiError extends Error {
   }
 }
 
+export function isAuthFailure(error: unknown) {
+  return (
+    error instanceof ApiError && (error.status === 401 || error.status === 403)
+  );
+}
+
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -36,9 +42,11 @@ async function refreshAccessToken() {
     const response = await fetch(`${API_URL}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
+      // 페이지 이동·새로고침 중에도 Set-Cookie 응답까지 완료되게 유지한다.
+      keepalive: true,
     });
 
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
       notifyAuthExpired();
     }
 

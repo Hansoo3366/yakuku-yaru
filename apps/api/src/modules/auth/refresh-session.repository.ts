@@ -15,14 +15,16 @@ type RefreshSessionRow = RowDataPacket & {
   revoked_at: Date | null;
   /** 방금(REFRESH_REUSE_GRACE_SECONDS 안에) 회전된 토큰인지. DB 시각으로 비교한다. */
   rotated_recently: number | null;
+  /** 만료 여부. DB 시각으로 비교해 서버-DB 미세 시계 오차를 피한다. */
+  is_expired: number | null;
 };
 
 /**
  * 회전된 토큰이 다시 오면 탈취로 보고 같은 계열을 모두 끊는다. 다만 회전 직후 잠깐은
- * 정상 사용자일 가능성이 높다: 갱신 응답이 네트워크에서 사라졌거나, 탭 여러 개가 같은
- * 쿠키로 동시에 갱신한 경우. 이때는 끊지 않고 같은 계열의 새 토큰을 한 번 더 내준다.
+ * 정상 사용자일 가능성이 높다: 갱신 응답이 네트워크·페이지 이동 중 사라졌거나,
+ * 탭 여러 개가 같은 쿠키로 동시에 갱신한 경우. 이때는 끊지 않고 같은 계열의 새 토큰을 내준다.
  */
-const REFRESH_REUSE_GRACE_SECONDS = 30;
+const REFRESH_REUSE_GRACE_SECONDS = 120;
 
 export type IssuedRefreshSession = {
   token: string;
@@ -98,7 +100,8 @@ export async function rotateRefreshSession(
          rs.remember_me,
          rs.rotated_at,
          rs.revoked_at,
-         rs.rotated_at > CURRENT_TIMESTAMP - INTERVAL ? SECOND AS rotated_recently
+         rs.rotated_at > CURRENT_TIMESTAMP - INTERVAL ? SECOND AS rotated_recently,
+         rs.expires_at <= CURRENT_TIMESTAMP AS is_expired
        FROM refresh_sessions rs
        WHERE rs.token_hash = ?
        LIMIT 1
@@ -137,7 +140,7 @@ export async function rotateRefreshSession(
       [session.user_id],
     );
     const currentSessionVersion = userRows[0]?.session_version;
-    const expired = session.expires_at.getTime() <= Date.now();
+    const expired = Number(session.is_expired) === 1;
     const versionChanged =
       currentSessionVersion === undefined ||
       Number(currentSessionVersion) !== Number(session.session_version);
@@ -152,6 +155,13 @@ export async function rotateRefreshSession(
       await connection.commit();
       return null;
     }
+
+    const rememberMe = Boolean(session.remember_me);
+    // 활동 중인 사용자는 갱신 때마다 만료 시각을 슬라이딩 연장해 로그인 유지가 중간에 끊기지 않게 한다.
+    const slidingLifetime = rememberMe
+      ? env.jwt.refreshRememberExpiresIn
+      : env.jwt.refreshExpiresIn;
+    const nextExpiresAt = new Date(Date.now() + durationToMs(slidingLifetime));
 
     const nextToken = createOpaqueToken();
     const nextTokenHash = hashRefreshToken(nextToken);
@@ -170,8 +180,8 @@ export async function rotateRefreshSession(
         session.family_id,
         nextTokenHash,
         session.session_version,
-        Boolean(session.remember_me),
-        session.expires_at,
+        rememberMe,
+        nextExpiresAt,
       ],
     );
 
@@ -192,8 +202,8 @@ export async function rotateRefreshSession(
       token: nextToken,
       userId: Number(session.user_id),
       sessionVersion: Number(session.session_version),
-      expiresAt: session.expires_at,
-      rememberMe: Boolean(session.remember_me),
+      expiresAt: nextExpiresAt,
+      rememberMe,
     };
   } catch (error) {
     await connection.rollback();
@@ -201,6 +211,28 @@ export async function rotateRefreshSession(
   } finally {
     connection.release();
   }
+}
+
+export async function findActiveRefreshSessionMeta(token: string) {
+  const tokenHash = hashRefreshToken(token);
+  const [rows] = await db.query<
+    (RowDataPacket & { remember_me: number | boolean; expires_at: Date })[]
+  >(
+    `SELECT remember_me, expires_at
+     FROM refresh_sessions
+     WHERE token_hash = ?
+       AND revoked_at IS NULL
+       AND expires_at > CURRENT_TIMESTAMP
+     LIMIT 1`,
+    [tokenHash],
+  );
+  const row = rows[0];
+  if (!row) return null;
+
+  return {
+    rememberMe: Boolean(row.remember_me),
+    expiresAt: row.expires_at,
+  };
 }
 
 export async function revokeRefreshSession(token: string) {

@@ -10,6 +10,7 @@ export const AUTH_LOGOUT_EVENT = 'yakuku:auth:logout';
  */
 export const COOKIE_SESSION_TOKEN = 'cookie-session';
 const SESSION_PROBED_STORAGE_KEY = 'yakuku.sessionProbed.v1';
+const KEEP_SIGNED_IN_STORAGE_KEY = 'yakuku.keepSignedIn.v1';
 
 export function hasSignedInCookie() {
   if (typeof document === 'undefined') {
@@ -21,13 +22,45 @@ export function hasSignedInCookie() {
     .some((cookie) => cookie.trim().startsWith(`${SIGNED_IN_COOKIE_NAME}=`));
 }
 
+export function markKeepSignedIn(rememberMe: boolean) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (rememberMe) {
+      window.localStorage.setItem(KEEP_SIGNED_IN_STORAGE_KEY, '1');
+      window.localStorage.removeItem(SESSION_PROBED_STORAGE_KEY);
+    } else {
+      window.localStorage.removeItem(KEEP_SIGNED_IN_STORAGE_KEY);
+    }
+  } catch {
+    // 저장소 접근이 막힌 환경이면 쿠키 기준으로만 판단한다.
+  }
+}
+
+export function clearKeepSignedIn() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(KEEP_SIGNED_IN_STORAGE_KEY);
+  } catch {
+    // 무시
+  }
+}
+
+function hasKeepSignedInHint() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(KEEP_SIGNED_IN_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 표시 쿠키가 없으면 비로그인으로 보고 /auth/me 를 보내지 않는다.
- * 다만 표시 쿠키가 도입되기 전에 로그인한 세션은 쿠키가 없으므로, 브라우저마다 한 번은 확인한다.
- * 확인이 성공하면 API 가 표시 쿠키를 붙여 준다.
+ * 다만 로그인 유지로 로그인했던 브라우저이거나(표시 쿠키만 유실된 경우 HttpOnly 리프레시 쿠키로 복구),
+ * 표시 쿠키 도입 전 세션은 한 번 확인한다. 확인이 성공하면 API 가 표시 쿠키를 다시 붙여 준다.
  */
 export function shouldCheckSession() {
-  if (hasSignedInCookie()) {
+  if (hasSignedInCookie() || hasKeepSignedInHint()) {
     return true;
   }
 
@@ -69,6 +102,8 @@ export function registerAuthExpiredHandler(handler: () => void) {
 }
 
 export function notifyAuthExpired() {
+  clearKeepSignedIn();
+
   if (authExpiredHandler) {
     authExpiredHandler();
     return;

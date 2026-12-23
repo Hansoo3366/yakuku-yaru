@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { isAuthFailure } from '@/lib/api';
 import { fetchMe } from '@/lib/auth-api';
 import {
   fetchGame,
@@ -38,6 +39,8 @@ export function useMeQuery(token: string | null | undefined) {
     queryKey: queryKeys.me(token),
     queryFn: () => fetchMe(token ?? ''),
     enabled: Boolean(token),
+    retry: (failureCount, error) =>
+      !isAuthFailure(error) && failureCount < 2,
   });
 }
 

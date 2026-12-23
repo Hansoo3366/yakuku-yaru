@@ -43,11 +43,13 @@ import {
   ensureSignedInCookie,
   readCookieHeader,
   REFRESH_COOKIE_NAME,
+  SIGNED_IN_COOKIE_NAME,
   setAuthCookies,
 } from './auth-cookie.js';
 import { findTeamById } from '../teams/team.repository.js';
 import {
   createRefreshSession,
+  findActiveRefreshSessionMeta,
   revokeAllRefreshSessionsForUser,
   revokeRefreshSession,
   rotateRefreshSession,
@@ -400,7 +402,16 @@ authRouter.get('/me', authenticate, async (req, res, next) => {
       throw new HttpError(404, 'USER_NOT_FOUND', '사용자를 찾을 수 없습니다.');
     }
 
-    ensureSignedInCookie(req, res);
+    if (!readCookieHeader(req.header('cookie'), SIGNED_IN_COOKIE_NAME)) {
+      const refreshToken = readCookieHeader(
+        req.header('cookie'),
+        REFRESH_COOKIE_NAME,
+      );
+      const refreshMeta = refreshToken
+        ? await findActiveRefreshSessionMeta(refreshToken)
+        : null;
+      ensureSignedInCookie(req, res, refreshMeta);
+    }
     res.json({
       user: toPublicUser(user),
     });

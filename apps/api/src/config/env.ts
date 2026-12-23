@@ -63,7 +63,7 @@ export const env = {
   allowedOrigins,
   jwt: {
     secret: jwtSecret,
-    accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
+    accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '1h',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
     refreshRememberExpiresIn:
       process.env.JWT_REFRESH_REMEMBER_EXPIRES_IN ?? '30d',
