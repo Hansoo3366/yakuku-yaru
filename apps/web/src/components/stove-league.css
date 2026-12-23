@@ -365,7 +365,9 @@ button.fa-player:hover .fa-player__who strong {
   color: var(--color-ink);
   font-size: var(--text-base);
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 .fa-player__who small {
@@ -377,7 +379,7 @@ button.fa-player:hover .fa-player__who strong {
 .fa-teams {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 }
 
 .fa-team {
@@ -558,7 +560,8 @@ button.fa-player:hover .fa-player__who strong {
   margin-right: 3px;
 }
 
-.fa-player:has(.fa-player__terms) .fa-photo {
+.fa-player:has(.fa-player__terms) .fa-photo,
+.fa-player:has(.fa-player__terms) .fa-status {
   align-self: start;
 }
 
