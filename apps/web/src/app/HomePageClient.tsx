@@ -147,7 +147,7 @@ export function HomePageClient({
     () => getAttendanceSeasonRange(seasonYear),
     [seasonYear],
   );
-  const scheduleRange = useMemo(getHomeScheduleRange, []);
+  const scheduleRange = useMemo(() => getHomeScheduleRange(), []);
   const gamesQuery = useGamesQuery(
     {
       ...scheduleRange,
