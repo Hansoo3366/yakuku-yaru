@@ -24,7 +24,7 @@ players 1 ── N game_starting_pitchers
 players 1 ── N game_lineups
 ```
 
-스키마 원본은 [001_schema.sql](/Users/hansookim/Desktop/Web/yakuku-yaru/apps/api/db/init/001_schema.sql)를 기준으로 합니다.
+스키마 원본은 [001_schema.sql](../apps/api/db/init/001_schema.sql)를 기준으로 합니다.
 
 ## Core Tables
 
