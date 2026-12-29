@@ -17,9 +17,13 @@ export function hasSignedInCookie() {
     return false;
   }
 
-  return document.cookie
-    .split(';')
-    .some((cookie) => cookie.trim().startsWith(`${SIGNED_IN_COOKIE_NAME}=`));
+  try {
+    return document.cookie
+      .split(';')
+      .some((cookie) => cookie.trim().startsWith(`${SIGNED_IN_COOKIE_NAME}=`));
+  } catch {
+    return false;
+  }
 }
 
 export function markKeepSignedIn(rememberMe: boolean) {
@@ -92,8 +96,11 @@ export type PublicUser = {
 let authExpiredHandler: (() => void) | null = null;
 
 export function clearLegacyStoredAccessToken() {
-  if (typeof window !== 'undefined') {
+  if (typeof window === 'undefined') return;
+  try {
     window.localStorage.removeItem('yakuku.accessToken');
+  } catch {
+    // 저장소 접근이 차단된 브라우저·임베드 환경에서는 무시한다.
   }
 }
 

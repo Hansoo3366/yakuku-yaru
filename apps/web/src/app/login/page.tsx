@@ -40,16 +40,22 @@ export default function LoginPage() {
   });
 
   useEffect(() => {
-    const savedEmail = window.localStorage.getItem(SAVED_EMAIL_STORAGE_KEY);
+    try {
+      const savedEmail = window.localStorage.getItem(SAVED_EMAIL_STORAGE_KEY);
 
-    if (savedEmail) {
-      setValue('email', savedEmail, { shouldValidate: false });
-      setRememberEmail(true);
-    }
+      if (savedEmail) {
+        setValue('email', savedEmail, { shouldValidate: false });
+        setRememberEmail(true);
+      }
 
-    const savedKeepPref = window.localStorage.getItem(KEEP_SIGNED_IN_PREF_KEY);
-    if (savedKeepPref === '0') {
-      setKeepSignedIn(false);
+      const savedKeepPref = window.localStorage.getItem(
+        KEEP_SIGNED_IN_PREF_KEY,
+      );
+      if (savedKeepPref === '0') {
+        setKeepSignedIn(false);
+      }
+    } catch {
+      // 저장소 접근이 차단된 환경에서는 기본값으로 진행한다.
     }
   }, [setValue]);
 
@@ -64,15 +70,19 @@ export default function LoginPage() {
         rememberMe: keepSignedIn,
       });
 
-      if (rememberEmail) {
-        window.localStorage.setItem(SAVED_EMAIL_STORAGE_KEY, email);
-      } else {
-        window.localStorage.removeItem(SAVED_EMAIL_STORAGE_KEY);
+      try {
+        if (rememberEmail) {
+          window.localStorage.setItem(SAVED_EMAIL_STORAGE_KEY, email);
+        } else {
+          window.localStorage.removeItem(SAVED_EMAIL_STORAGE_KEY);
+        }
+        window.localStorage.setItem(
+          KEEP_SIGNED_IN_PREF_KEY,
+          keepSignedIn ? '1' : '0',
+        );
+      } catch {
+        // 저장소 접근이 차단돼도 로그인 자체는 정상 완료한다.
       }
-      window.localStorage.setItem(
-        KEEP_SIGNED_IN_PREF_KEY,
-        keepSignedIn ? '1' : '0',
-      );
 
       setSession({ user: response.user, rememberMe: keepSignedIn });
       queryClient.setQueryData(queryKeys.me(COOKIE_SESSION_TOKEN), {
